@@ -904,7 +904,7 @@ def estadisticas():
     except (ValueError, KeyError, TypeError):
         errores.append("La API devolvió estadísticas con un formato inválido.")
 
-        parametros = {}
+    parametros = {}
     for clave in PARAMETROS_ESTADISTICAS:
         valor = request.args.get(clave, "").strip()
         if valor:
