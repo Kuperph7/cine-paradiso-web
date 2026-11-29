@@ -683,7 +683,11 @@ def servicios():
     servicios = []
 
     try:
-        respuesta = api_get("/servicios")
+        respuesta = api_get(
+            "/servicios",
+            params={"incluir_inactivos": "true"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
         respuesta.raise_for_status()
 
         datos_respuesta = respuesta.json()

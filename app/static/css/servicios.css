@@ -190,6 +190,8 @@
 }
 
 .servicio-actions form {
+    display: flex;
+    align-items: center;
     margin: 0;
 }
 
@@ -234,6 +236,11 @@
     }
 
     .servicio-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 22px;
+        line-height: 1;
         min-width: 0;
         padding: 4px 10px;
         font-size: 0.9rem;
@@ -374,5 +381,9 @@
     .servicio-dialog-actions button {
         width: 100%;
         min-height: 40px;
+    }
+    
+    .servicio-button {
+    min-height: 32px;
     }
 }
