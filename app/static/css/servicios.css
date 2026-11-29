@@ -5,7 +5,9 @@
     background: #a7bac8;
     color: #101820;
 }
-
+[data-pagination-list] > [hidden] {
+    display: none !important;
+}   
 .servicios-page *,
 .servicios-page *::before,
 .servicios-page *::after {

@@ -55,60 +55,55 @@
     </section>
     
     <!-- LISTADO GET -->
-    <div class="servicios-list">
+    <div class="servicios-list" data-pagination  data-pagination-items=".servicio-row" data-page-size="10">
         <div class="servicios-list-heading">Lista de servicios</div>
 
-    <div class="servicios-list-body">
-        {% for servicio in servicios|default([]) %}
-        <article class="servicio-row">
-            <div class="servicio-info">
-                <h2 class="servicio-name">{{ servicio.nombre }}</h2>
-                <p class="servicio-description">{{ servicio.descripcion }}</p>
-                <span class="servicio-price">${{ servicio.precio }}</span>
-            </div>
+        <div class="servicios-list-body" data-pagination-list>
+            {% for servicio in servicios|default([]) %}
+            <article class="servicio-row" >
+                <div class="servicio-info">
+                    <h2 class="servicio-name">{{ servicio.nombre }}</h2>
+                    <p class="servicio-description">{{ servicio.descripcion }}</p>
+                    <span class="servicio-price">${{ servicio.precio }}</span>
+                </div>
 
-            <div class="servicio-actions">
-                <button
-                    class="servicio-button"
-                    type="button"
-                    data-edit-service
-                    data-id="{{ servicio.id }}"
-                    data-nombre="{{ servicio.nombre }}"
-                    data-descripcion="{{ servicio.descripcion }}"
-                    data-precio="{{ servicio.precio }}"
-                >
-                    Editar
-                </button>
-
-                <form method="post" action="{{ url_for('admin.servicios') }}">
-                    <input type="hidden" name="accion" value="cambiar_estado">
-                    <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
-                    <input
-                        type="hidden"
-                        name="activo"
-                        value="{{ 0 if servicio.activo else 1 }}"
+                <div class="servicio-actions">
+                    <button
+                        class="servicio-button"
+                        type="button"
+                        data-edit-service
+                        data-id="{{ servicio.id }}"
+                        data-nombre="{{ servicio.nombre }}"
+                        data-descripcion="{{ servicio.descripcion }}"
+                        data-precio="{{ servicio.precio }}"
                     >
-
-                    <button class="servicio-button" type="submit">
-                        {{ "Dar de baja" if servicio.activo else "Habilitar" }}
+                        Editar
                     </button>
-                </form>
-            </div>
-        </article>
-        {% else %}
-        <p class="servicios-empty">Todavía no hay servicios para mostrar.</p>
-        {% endfor %}
-    </div>
+
+                    <form method="post" action="{{ url_for('admin.servicios') }}">
+                        <input type="hidden" name="accion" value="cambiar_estado">
+                        <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
+                        <input
+                            type="hidden"
+                            name="activo"
+                            value="{{ 0 if servicio.activo else 1 }}"
+                        >
+
+                        <button class="servicio-button" type="submit">
+                            {{ "Dar de baja" if servicio.activo else "Habilitar" }}
+                        </button>
+                    </form>
+                </div>
+            </article>
+            {% else %}
+            <p class="servicios-empty">Todavía no hay servicios para mostrar.</p>
+            {% endfor %}
+        </div>
 
         <footer class="servicios-list-footer">
             <span>{{ servicios|default([])|length }} Servicios listados</span>
 
-            <nav class="servicios-pagination" aria-label="Paginación">
-                <button type="button" aria-label="Página anterior" disabled>‹</button>
-                <button type="button" aria-current="page">1</button>
-                <button type="button">2</button>
-                <button type="button" aria-label="Página siguiente">›</button>
-            </nav>
+            <nav class="servicios-pagination" aria-label="Paginación" data-pagination-controls></nav>
         </footer>
     </div>
 

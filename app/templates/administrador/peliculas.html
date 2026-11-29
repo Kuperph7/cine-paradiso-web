@@ -53,15 +53,10 @@
         </div>
         <footer class="peliculas-footer">
             <span>{{ peliculas_api|length }} películas listadas</span>
-            <nav
-                class="peliculas-pagination"
-                aria-label="Paginación de películas de API"
-            >
-            </nav>
         </footer>
     </section>
     <!-- Peliculas sistema-->
-    <section class="peliculas-lista" aria-labelledby="sistema-title" data-pagination  data-pagination-items=".pelicula-row" data-page-size="6">
+    <section class="peliculas-lista" aria-labelledby="sistema-title" data-pagination  data-pagination-items=".pelicula-row" data-page-size="10">
         <h2 id="sistema-title">Listado de películas Sistema</h2>
         {% if errores %}
         <div role="alert">
