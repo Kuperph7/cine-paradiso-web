@@ -364,6 +364,39 @@ def desactivar_pelicula(pelicula_id):
         code=303,
     )
 
+@admin_bp.post("/peliculas/<int:pelicula_id>/reactivar")
+def reactivar_pelicula(pelicula_id):
+    credencial_acceso = session.get("access_token")
+    if not credencial_acceso:
+        return redirect(url_for("auth.login"))
+
+    try:
+        respuesta = api_patch(
+            f"/admin/peliculas/{pelicula_id}",
+            headers={"Authorization": f"Bearer {credencial_acceso}"},
+            json={"activa": True},
+        )
+    except requests.RequestException:
+        flash(
+            "No se pudo confirmar la reactivacion. Revisá el listado antes de volver a intentar.",
+            "error",
+        )
+    else:
+        if respuesta.status_code == 200:
+            flash("Película reactivada correctamente.", "exito")
+        else:
+            for error in obtener_errores_api(respuesta):
+                flash(error, "error")   
+
+    return redirect(
+        url_for(
+            "admin.peliculas",
+            titulo=request.args.get("titulo", ""),
+            titulo_externo=request.args.get("titulo_externo", ""),
+        ),
+        code=303,
+    )
+
 
 @admin_bp.route("/funciones", methods=["GET", "POST"])
 @admin_required

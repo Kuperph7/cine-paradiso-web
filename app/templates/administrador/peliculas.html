@@ -114,7 +114,10 @@
                         <button type="submit" class="pelicula-button">Desactivar</button>
                     </form>
                     {% else %}
-                    <span class="pelicula-inactiva">Inactiva</span>
+                    <form method="post"
+                        action="{{ url_for('admin.reactivar_pelicula', pelicula_id=pelicula.id, titulo=titulo, titulo_externo=titulo_externo) }}">
+                        <button type="submit" class="pelicula-inactiva">Reactivar</button>
+                    </form>
                     {% endif %}
                 </div>
             </div>
