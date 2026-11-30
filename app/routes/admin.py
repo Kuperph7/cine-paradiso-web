@@ -552,6 +552,11 @@ def funciones():
         if respuesta.status_code == 200:
             datos = respuesta.json()
             funciones = datos.get("funciones", [])
+            for funcion in funciones:
+                fecha_hora = datetime.fromisoformat(funcion["fecha_hora"])
+                funcion["fecha_hora_formateada"] = fecha_hora.strftime(
+                    "%d/%m/%Y %H:%M"
+                )
         else:
             mensaje_error = "No pudieron cargar las funciones"
 
