@@ -1,2 +1,15 @@
+[project]
+name = "cine-paradiso-web"
+version = "1.0.0"
+
+dependencies = [
+    "Flask",
+    "gunicorn",
+    "python-dotenv",
+    "requests",
+    "tzdata",
+    "pytest"
+]
+
 [tool.vercel]
 entrypoint = "run:app"
