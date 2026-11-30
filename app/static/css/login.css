@@ -159,24 +159,6 @@
     margin-top: 0.75rem;
 }
 
-.recovery-accordion {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid rgba(16, 32, 68, 0.14);
-}
-
-.recovery-summary {
-    cursor: pointer;
-    color: #102044;
-    font-weight: 700;
-    font-size: 0.95rem;
-    user-select: none;
-}
-
-.recovery-body {
-    margin-top: 1rem;
-}
-
 .recovery-help {
     margin: 0;
     color: #52647b;
