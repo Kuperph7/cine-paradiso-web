@@ -1195,11 +1195,11 @@ def confirmacion_compra(compra_id):
     )
 
 
-@cliente_bp.get("/mis-compras")
-def mis_compras():
+@cliente_bp.get("/mis-entradas")
+def mis_entradas():
     # Flask consulta el historial protegido y adapta la respuesta al template.
     headers = obtener_headers()
-    compras_data = []
+    entradas_data = []
 
     if not session.get("access_token"):
         return redirect(url_for("auth.login", next=request.path))
@@ -1215,7 +1215,7 @@ def mis_compras():
             for compra in response.json().get("compras", []):
                 funcion = _cargar_contexto_funcion(compra["funcion_id"])
                 fecha = datetime.fromisoformat(compra["fecha_hora"])
-                compras_data.append(
+                entradas_data.append(
                     {
                         "id": compra["id"],
                         "pelicula": funcion["pelicula"],
@@ -1230,42 +1230,7 @@ def mis_compras():
         current_app.logger.exception("No fue posible cargar el historial")
         flash("No se pudo conectar con el servidor de compras.", "error")
 
-    return render_template("cliente/mis_compras.html", compras=compras_data)
-
-
-@cliente_bp.get("/mis-entradas")
-def mis_entradas():
-    headers = obtener_headers()
-    entradas_data = []
-
-    if not session.get("access_token"):
-        return redirect(url_for("auth.login", next=request.path))
-
-    try:
-        response = api_get("/mis_entradas", headers=headers)
-
-        if response.status_code == 401:
-            session.clear()
-            return redirect(url_for("auth.login", next=request.path))
-
-        if response.status_code == 200:
-            for entrada in response.json().get("entradas", []):
-                funcion = _cargar_contexto_funcion(entrada["funcion_id"])
-                fecha = datetime.fromisoformat(entrada["fecha_hora"])
-                entradas_data.append(
-                    {
-                        "id": entrada["id"],
-                        "pelicula": funcion["pelicula"],
-                        "fecha": fecha.strftime("%d/%m/%Y"),
-                        "estado": entrada["estado"].capitalize(),
-                    }
-                )
-        else:
-            flash("No se pudo obtener el historial de entradas.", "error")
-    except (requests.exceptions.RequestException, KeyError, TypeError, ValueError):
-        current_app.logger.exception("No fue posible cargar el historial")
-        flash("No se pudo conectar con el servidor de compras.", "error")
-    return render_template("cliente/mis_entradas.html", entradas=entradas_data)
+    return render_template("cliente/mis_entradas.html", compras=entradas_data)
 
 
 @cliente_bp.get("/entradas/<int:entrada_id>")
@@ -1295,14 +1260,14 @@ def detalle_entrada(entrada_id):
         current_app.logger.exception("No fue posible consultar la entrada")
         flash("No se pudo conectar con el servidor de entradas.", "error")
 
-    return redirect(url_for("cliente.mis_compras"))
+    return redirect(url_for("cliente.mis_entradas"))
 
 @cliente_bp.post("/compras/<int:compra_id>/cancelar")
 def cancelar_compra(compra_id):
     headers = obtener_headers()
 
     if not session.get("access_token"):
-        return redirect(url_for("auth.login", next=url_for("cliente.mis_compras")))
+        return redirect(url_for("auth.login", next=url_for("cliente.mis_entradas")))
 
     payload = {
         "estado": "cancelada",
@@ -1327,7 +1292,7 @@ def cancelar_compra(compra_id):
         current_app.logger.exception("No fue posible cancelar la compra")
         flash("No se pudo conectar con el servidor de compras.", "error")
 
-    return redirect(url_for("cliente.mis_compras"))
+    return redirect(url_for("cliente.mis_entradas"))
 
 
 @cliente_bp.get("/sucursales")
