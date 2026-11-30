@@ -10,7 +10,7 @@
     {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
     <p role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ mensaje }}</p>
     {% endfor %}
-
+    <!-- PELICULAS API-->
     <section class="peliculas-lista" aria-labelledby="api-title">
         <h2 id="api-title">Listado de películas API</h2>
         {% if errores_externos %}
@@ -53,19 +53,10 @@
         </div>
         <footer class="peliculas-footer">
             <span>{{ peliculas_api|length }} películas listadas</span>
-            <nav
-                class="peliculas-pagination"
-                aria-label="Paginación de películas de API"
-            >
-                <button type="button" aria-label="Página anterior" disabled>‹</button>
-                <button type="button" aria-current="page">1</button>
-                <button type="button">2</button>
-                <button type="button" aria-label="Página siguiente">›</button>
-            </nav>
         </footer>
     </section>
-
-    <section class="peliculas-lista" aria-labelledby="sistema-title">
+    <!-- Peliculas sistema-->
+    <section class="peliculas-lista" aria-labelledby="sistema-title" data-pagination  data-pagination-items=".pelicula-row" data-page-size="10">
         <h2 id="sistema-title">Listado de películas Sistema</h2>
         {% if errores %}
         <div role="alert">
@@ -89,7 +80,7 @@
                 >
             </label>
         </form>
-        <div class="peliculas-rows">
+        <div class="peliculas-rows" data-pagination-list>
             {% for pelicula in peliculas %}
             <div class="pelicula-row">
                 <span class="pelicula-nombre">{{ pelicula.titulo }}</span>
@@ -114,7 +105,10 @@
                         <button type="submit" class="pelicula-button">Desactivar</button>
                     </form>
                     {% else %}
-                    <span class="pelicula-inactiva">Inactiva</span>
+                    <form method="post"
+                        action="{{ url_for('admin.reactivar_pelicula', pelicula_id=pelicula.id, titulo=titulo, titulo_externo=titulo_externo) }}">
+                        <button type="submit" class="pelicula-inactiva">Reactivar</button>
+                    </form>
                     {% endif %}
                 </div>
             </div>
@@ -130,6 +124,12 @@
         </div>
         <footer class="peliculas-footer">
             <span>{{ peliculas|length }} películas listadas</span>
+            <nav
+                class="peliculas-pagination"
+                data-pagination-controls
+                id="peliculas-sistema-pagination"
+                aria-label="Paginación de películas del sistema"
+            ></nav>
         </footer>
     </section>
 </section>

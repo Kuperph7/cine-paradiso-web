@@ -1,4 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Mis entradas | Cine Paradiso{% endblock %}
-{% block content %}<section class="panel"><h1>Mis entradas</h1><p>Entradas disponibles, utilizadas y canceladas.</p></section>{% endblock %}
 
+{% block content %}
+<section class="panel"><h1>Mis entradas</h1><p>Entradas disponibles, utilizadas y canceladas.</p></section>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mis_compras.css') }}">
+<section class="sucursales-container">
+<section class="compras-container">
+    <h1 class="page-title">Historial de Entradas</h1>
+
+    <div class="compras-lista">
+        {% for entrada in entradas %}
+        <article class="compra-card">
+            <div class="compra-info">
+                <h2 class="entrada-pelicula">{{ entrada.pelicula }}</h2>
+                <p class="entrada-fecha">Fecha: {{ entrada.fecha }}</p>
+                <span class="entrada-estado estado-{{ entrada.estado | lower }}">{{ entrada.estado }}</span>
+            </div>
+            <div class="entrada-acciones">
+
+                <a href="{{ url_for('cliente.confirmacion_compra', compra_id=compra.id) }}" class="btn-ver-ticket">
+                    Ver Ticket / QR
+                </a>
+            </div>
+        </article>
+        {% else %}
+        <p>No tienes entradas registradas en el sistema.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

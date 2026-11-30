@@ -63,11 +63,11 @@
     </section>
 
     <!-- Listado de salas -->
-    <section class="salas-list-section" aria-labelledby="lista-salas-title">
+    <section class="salas-list-section" aria-labelledby="lista-salas-title" data-pagination data-pagination-items="tr[data-pagination-item]" data-page-size="10">
         <h2 id="lista-salas-title">Lista de Salas</h2>
 
         <div class="salas-table-wrap">
-            <table class="salas-table">
+            <table class="salas-table" >
                 <thead>
                     <tr>
                         <th scope="col">Lista de Funciones</th>
@@ -75,7 +75,7 @@
                         <th scope="col">Local</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-pagination-list>
                     {% if error_salas|default(false) %}
                     <tr>
                         <td class="salas-error" colspan="3" role="alert">
@@ -84,7 +84,7 @@
                     </tr>
                     {% elif salas %}
                         {% for sala in salas %}
-                        <tr>
+                        <tr data-pagination-item>
                             <td data-label="Lista de Funciones">
                                 {{ sala.nombre|default("Sala " ~ loop.index) }}
                             </td>
@@ -105,13 +105,12 @@
             </table>
 
             <div class="salas-table-footer">
-                <span>{{ salas|default([1, 2, 3, 4, 5, 6], true)|length }} Salas listadas</span>
-                <nav class="pagination" aria-label="Paginación">
-                    <button type="button" aria-label="Página anterior" disabled>‹</button>
-                    <button type="button" aria-current="page">1</button>
-                    <button type="button">2</button>
-                    <button type="button" aria-label="Página siguiente">›</button>
-                </nav>
+                <span>{{ salas|default([], true)|length }} Salas listadas</span>
+                <nav
+                    class="pagination"
+                    data-pagination-controls
+                    aria-label="Paginación de salas"
+                ></nav>
             </div>
         </div>
     </section>

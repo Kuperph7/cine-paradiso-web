@@ -3,14 +3,17 @@
 {% block title %}Funciones | Administración{% endblock %}
 
 {% block admin_content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/funciones.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/funciones.css', v='paneles-9') }}">
 
 <section class="funciones-page" aria-labelledby="funciones-title">
     <h1 id="funciones-title">Funciones</h1>
 
     <div class="funciones-layout">
-        <section class="funcion-form-card" aria-labelledby="generar-title">
-            <h2 id="generar-title">Generar Función</h2>
+        <details class="funciones-panel funcion-form-card">
+            <summary class="funciones-panel-summary">
+                <h2 id="generar-title">Generar función</h2>
+                <span class="funciones-panel-chevron" aria-hidden="true"></span>
+            </summary>
             {% if mensaje_accion %}
                 <p>{{ mensaje_accion }}</p>
             {% endif %}
@@ -74,10 +77,13 @@
 
                 <button type="submit">Generar</button>
             </form>
-        </section>
+        </details>
 
-        <section class="funciones-list-section" aria-labelledby="lista-funciones-title">
-            <h2 id="lista-funciones-title">Listado de funciones</h2>
+        <details class="funciones-panel funciones-list-section">
+            <summary class="funciones-panel-summary">
+                <h2 id="lista-funciones-title">Listado de funciones</h2>
+                <span class="funciones-panel-chevron" aria-hidden="true"></span>
+            </summary>
 
             <div class="funciones-table-wrap">
                 <table class="funciones-table">
@@ -93,24 +99,29 @@
                         {% for funcion in funciones %}
                         <tr>
                             <td data-label="Función">
-                                Función {{ funcion.id  }}
-                                - Pelicula {{ funcion.pelicula_id }}
+                                <span class="funcion-cell-value">
+                                    Función {{ funcion.id  }}
+                                    - Pelicula {{ funcion.pelicula_id }}
+                                </span>
                             </td>
 
                             <td data-label="Sala y horario">
-                                {{ funcion.sala_id }}
-                                - {{ funcion.fecha_hora_formateada }}
-                                <br>
-                                {{ funcion.formato or 'Sin formato' }}
-                                · {{ funcion.idioma or 'Sin idioma' }}
+                                <span class="funcion-cell-value">
+                                    {{ funcion.sala_id }}
+                                    - {{ funcion.fecha_hora_formateada }}
+                                    <br>
+                                    {{ funcion.formato or 'Sin formato' }}
+                                    · {{ funcion.idioma or 'Sin idioma' }}
+                                </span>
                             </td>
 
                             <td data-label="Estado">
-                                {{ funcion.estado }}
+                                <span class="funcion-cell-value">{{ funcion.estado }}</span>
                             </td>
 
 
                             <td data-label="Acciones">
+                                <div class="funcion-actions">
                                 {% if session.get("access_token") %}
 
                                     <!-- Cancelar o publicar una función -->
@@ -145,6 +156,7 @@
                                 {% else %}
                                     Iniciá sesión como administrador
                                 {% endif %}
+                                </div>
                             </td>
 
 
@@ -170,10 +182,9 @@
                     </span>
                 </footer>
             </div>
-        </section>
+        </details>
     </div>
 </section>
-
 <dialog class="funcion-dialog" id="funcion-dialog">
 
     <form
