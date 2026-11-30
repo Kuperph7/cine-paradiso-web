@@ -8,7 +8,7 @@ from flask import (
     url_for,
 )
 
-from app.services.api_client import api_post, api_get
+from app.services.api_client import api_post, api_get, api_patch
 
 
 auth_bp = Blueprint("auth", __name__)
@@ -251,6 +251,87 @@ def logout_get():
     session.clear()
     return redirect(url_for("cliente.cartelera"))
 
-@auth_bp.get("/perfil/configuracion")
+@auth_bp.route("/perfil/configuracion", methods=["GET", "POST"])
 def configuracion_perfil():
-    return render_template("auth/configuracion_perfil.html")
+    token = session.get("access_token")
+
+    if not token:
+        return redirect(
+            url_for("auth.login", next=request.path)
+        )
+
+    usuario = session.get("usuario", {})
+    error = None
+    mensaje = None
+    perfil_cargado = False
+
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "").strip()
+
+        if not nombre:
+            error = "El nombre es obligatorio."
+        else:
+            try:
+                respuesta = api_patch(
+                    "/auth/perfil",
+                    json={"nombre": nombre},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+                if respuesta.status_code == 401:
+                    session.clear()
+                    return redirect(
+                        url_for("auth.login", next=request.path)
+                    )
+
+                if respuesta.ok:
+                    usuario = respuesta.json()
+                    session["usuario"] = usuario
+                    mensaje = "Tu nombre se actualizó correctamente."
+                    perfil_cargado = True
+                else:
+                    error = (
+                        _mensaje_error_api(respuesta)
+                        or "No se pudo actualizar el nombre."
+                    )
+
+            except requests.exceptions.RequestException:
+                error = "No se pudo conectar con el servidor."
+            except ValueError:
+                error = "El servidor devolvió una respuesta inválida."
+
+    if not perfil_cargado:
+        try:
+            respuesta = api_get(
+                "/auth/perfil",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+            if respuesta.status_code == 401:
+                session.clear()
+                return redirect(
+                    url_for("auth.login", next=request.path)
+                )
+
+            if respuesta.ok:
+                usuario = respuesta.json()
+                session["usuario"] = usuario
+            elif not error:
+                error = (
+                    _mensaje_error_api(respuesta)
+                    or "No se pudieron cargar los datos del perfil."
+                )
+
+        except requests.exceptions.RequestException:
+            if not error:
+                error = "No se pudo conectar con el servidor."
+        except ValueError:
+            if not error:
+                error = "El servidor devolvió una respuesta inválida."
+
+    return render_template(
+        "auth/configuracion_perfil.html",
+        usuario=usuario,
+        error=error,
+        mensaje=mensaje,
+    )

@@ -30,17 +30,17 @@ Configuración del perfil | Cine Paradiso
 
         <div class="form-stack">
 
-            <label>
-                Nombre
+            <form method="post" action="{{ url_for('auth.configuracion_perfil') }}">
+                <label for="nombre">Nombre</label>
                 <input
-                    type="text"
+                    id="nombre"
                     name="nombre"
-                    value="{{ usuario.nombre if usuario is defined else '' }}"
-                    placeholder="Nombre del usuario"
-                    readonly
+                    type="text"
+                    value="{{ usuario.nombre }}"
+                    required
                 >
-            </label>
-
+                <button type="submit" class="guardar-nombre-button">Guardar cambios</button>
+            </form>
         </div>
 
     </section>
@@ -49,10 +49,10 @@ Configuración del perfil | Cine Paradiso
 
     <section>
         <h2>Seguridad</h2>
-        <p>
-            Desde acá se podrá gestionar la contraseña
-            de la cuenta.
-        </p>
+        <p>Si olvidaste tu contraseña, podés solicitar un enlace para restablecerla.</p>
+        <a href="{{ url_for('auth.recuperar_password') }}" class="recuperar-password-button">
+            Recuperar contraseña
+        </a>
     </section>
 
     <hr>
