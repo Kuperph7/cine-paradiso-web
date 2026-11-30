@@ -220,16 +220,23 @@ def test_estacionamiento_se_separa_de_candy_y_se_suma_en_resumen(monkeypatch):
     html_resumen_sin_est = respuesta_resumen_sin_est.get_data(as_text=True)
     assert respuesta_resumen_sin_est.status_code == 200
     assert "18 de 20 lugares disponibles" in html_resumen_sin_est
+    assert 'max="1"' in html_resumen_sin_est
 
-    respuesta_resumen = client.get(
+    respuesta_exceso = client.get(
         "/compras/resumen?reserva_id=reserva-1"
         "&servicio_ids=9&cantidad_9=2"
     )
+    assert respuesta_exceso.status_code == 302
+
+    respuesta_resumen = client.get(
+        "/compras/resumen?reserva_id=reserva-1"
+        "&servicio_ids=9&cantidad_9=1"
+    )
     html_resumen = respuesta_resumen.get_data(as_text=True)
     assert respuesta_resumen.status_code == 200
-    assert "Reservaste 2 plazas de estacionamiento" in html_resumen
-    assert "$10.000" in html_resumen
-    assert 'name="cantidad_9" value="2"' in html_resumen
+    assert "Reservaste 1 plaza de estacionamiento" in html_resumen
+    assert "$5.000" in html_resumen
+    assert 'name="cantidad_9" value="1"' in html_resumen
 
 
 def test_continuar_retiene_butacas_antes_de_ir_a_candy(monkeypatch):

@@ -148,18 +148,20 @@
                 <input type="hidden" name="cantidad_{{ servicio.servicio_id }}" value="{{ servicio.cantidad }}">
                 {% endfor %}
                 <input type="hidden" name="servicio_ids" value="{{ estacionamiento_catalogo.id }}">
-                <label for="resumen-cantidad-estacionamiento">Cantidad de lugares</label>
+                <label for="resumen-cantidad-estacionamiento">
+                    Cantidad de lugares (máx 1 por entrada)
+                </label>
                 <input
                     id="resumen-cantidad-estacionamiento"
                     name="cantidad_{{ estacionamiento_catalogo.id }}"
                     type="number"
                     min="1"
-                    max="{{ estacionamiento_catalogo.disponibles if estacionamiento_catalogo.disponibles > 0 else 1 }}"
+                    max="{{ estacionamiento_catalogo.max_reservable if estacionamiento_catalogo.max_reservable > 0 else 1 }}"
                     value="1"
-                    {% if estacionamiento_catalogo.disponibles == 0 %}disabled{% endif %}
+                    {% if estacionamiento_catalogo.max_reservable == 0 %}disabled{% endif %}
                 >
-                <button class="parking-button" type="submit" {% if estacionamiento_catalogo.disponibles == 0 %}disabled{% endif %}>
-                    {{ "Sin lugares disponibles" if estacionamiento_catalogo.disponibles == 0 else "Reservar" }}
+                <button class="parking-button" type="submit" {% if estacionamiento_catalogo.max_reservable == 0 %}disabled{% endif %}>
+                    {{ "Sin lugares disponibles" if estacionamiento_catalogo.max_reservable == 0 else "Reservar" }}
                 </button>
             </form>
             {% endif %}

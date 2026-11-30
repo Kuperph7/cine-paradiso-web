@@ -511,15 +511,9 @@ def retener_butacas(funcion_id):
 
     if respuesta.status_code in {200, 201}:
         reserva = respuesta.json()
-        preseleccion = session.pop("servicios_preseleccionados", None) or {}
-        parametros_servicios = {"reserva_id": reserva["id"]}
-        if preseleccion.get("servicio_ids"):
-            parametros_servicios["servicio_ids"] = preseleccion["servicio_ids"]
-            for sid, cant in (preseleccion.get("cantidades") or {}).items():
-                parametros_servicios[f"cantidad_{sid}"] = cant
         continuar_url = url_for(
             "cliente.seleccionar_servicios",
-            **parametros_servicios,
+            reserva_id=reserva["id"],
         )
         _recordar_reserva_activa(reserva, "servicios", continuar_url)
         return redirect(continuar_url)
@@ -684,20 +678,7 @@ def resumen_compra():
             reserva_id = pendiente.get("id", "").strip()
 
     if not reserva_id:
-        if servicio_ids:
-            session["servicios_preseleccionados"] = {
-                "servicio_ids": servicio_ids,
-                "cantidades": {
-                    str(sid): max(1, request.args.get(f"cantidad_{sid}", 1, type=int))
-                    for sid in servicio_ids
-                },
-            }
-            flash(
-                "Guardamos tus productos de Candy. Elegí una película, función y butacas para continuar al resumen.",
-                "error",
-            )
-        else:
-            flash("Seleccioná una función y retené tus butacas para continuar al resumen.", "error")
+        flash("Seleccioná una función y retené tus butacas para continuar al resumen.", "error")
         return redirect(url_for("cliente.cartelera"))
 
     try:
@@ -759,6 +740,7 @@ def resumen_compra():
             )
         )
 
+    cantidad_entradas = len(butacas_seleccionadas)
     servicios_seleccionados = []
     for servicio_id in servicio_ids:
         cantidad = request.args.get(f"cantidad_{servicio_id}", 1, type=int)
@@ -771,6 +753,35 @@ def resumen_compra():
                 )
             )
         servicio = servicios_disponibles[servicio_id]
+        es_estacionamiento = (
+            servicio["nombre"].strip().lower() == "estacionamiento"
+        )
+        if es_estacionamiento and cantidad > cantidad_entradas:
+            etiqueta = "lugar" if cantidad_entradas == 1 else "lugares"
+            flash(
+                f"Solo podés reservar hasta {cantidad_entradas} {etiqueta} de "
+                "estacionamiento (1 por cada entrada comprada).",
+                "error",
+            )
+            otros_ids = [
+                sid
+                for sid in servicio_ids
+                if sid != servicio_id
+            ]
+            return redirect(
+                url_for(
+                    "cliente.resumen_compra",
+                    reserva_id=reserva_id,
+                    servicio_ids=otros_ids,
+                    **{
+                        f"cantidad_{sid}": request.args.get(
+                            f"cantidad_{sid}", 1, type=int
+                        )
+                        or 1
+                        for sid in otros_ids
+                    },
+                )
+            )
         if (
             "disponibles" in servicio
             and cantidad > int(servicio["disponibles"])
@@ -802,13 +813,18 @@ def resumen_compra():
             and servicio.get("activo", True)
             and servicio["nombre"].strip().lower() == "estacionamiento"
         ):
+            disponibles_estacionamiento = int(servicio.get("disponibles", 20))
             estacionamiento_catalogo = {
                 "id": int(servicio["id"]),
                 "nombre": servicio["nombre"],
                 "descripcion": servicio.get("descripcion", ""),
                 "precio": int(servicio["precio"]),
-                "disponibles": int(servicio.get("disponibles", 20)),
+                "disponibles": disponibles_estacionamiento,
                 "capacidad_maxima": int(servicio.get("capacidad_maxima", 20)),
+                "max_reservable": min(
+                    disponibles_estacionamiento,
+                    cantidad_entradas,
+                ),
             }
 
     estacionamiento_id = (
