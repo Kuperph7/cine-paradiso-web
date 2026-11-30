@@ -1219,7 +1219,37 @@ def mis_compras():
 
 @cliente_bp.get("/mis-entradas")
 def mis_entradas():
-    return render_template("cliente/mis_entradas.html")
+    headers = obtener_headers()
+    entradas_data = []
+
+    if not session.get("access_token"):
+        return redirect(url_for("auth.login", next=request.path))
+
+    try:
+        response = api_get("/mis_entradas", headers=headers)
+
+        if response.status_code == 401:
+            session.clear()
+            return redirect(url_for("auth.login", next=request.path))
+
+        if response.status_code == 200:
+            for entrada in response.json().get("entradas", []):
+                funcion = _cargar_contexto_funcion(entrada["funcion_id"])
+                fecha = datetime.fromisoformat(entrada["fecha_hora"])
+                entradas_data.append(
+                    {
+                        "id": entrada["id"],
+                        "pelicula": funcion["pelicula"],
+                        "fecha": fecha.strftime("%d/%m/%Y"),
+                        "estado": entrada["estado"].capitalize(),
+                    }
+                )
+        else:
+            flash("No se pudo obtener el historial de entradas.", "error")
+    except (requests.exceptions.RequestException, KeyError, TypeError, ValueError):
+        current_app.logger.exception("No fue posible cargar el historial")
+        flash("No se pudo conectar con el servidor de compras.", "error")
+    return render_template("cliente/mis_entradas.html", entradas=entradas_data)
 
 
 @cliente_bp.get("/entradas/<int:entrada_id>")
