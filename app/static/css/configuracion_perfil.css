@@ -78,6 +78,32 @@
     opacity: 1;
 }
 
+.guardar-nombre-button {
+    margin-top: 12px;
+}
+
+.recuperar-password-button {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background-color: #f2c84b;
+    color: #10254a;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.recuperar-password-button:hover {
+    background-color: #e5b932;
+}
+
+.recuperar-password-button:focus-visible,
+.guardar-nombre-button:focus-visible {
+    outline: 2px solid #10254a;
+    outline-offset: 3px;
+}
+
 @media (max-width: 650px) {
     .configuracion-perfil {
         padding: 20px;
