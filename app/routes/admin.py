@@ -1027,6 +1027,7 @@ def validar_entrada():
 
                 if respuesta.status_code == 200:
                     resultado = respuesta.json()
+                    codigo_qr = ""
                 else:
                     error = " ".join(obtener_errores_api(respuesta))
 
