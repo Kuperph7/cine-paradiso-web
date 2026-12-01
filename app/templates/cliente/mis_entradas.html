@@ -15,7 +15,7 @@
                 <h2 class="compra-pelicula">{{ compra.pelicula }}</h2>
                 <p class="compra-fecha">Fecha: {{ compra.fecha }}</p>
                 <p class="compra-monto">Monto total: ${{ compra.monto }}</p>
-                <span class="compra-estado estado-{{ compra.estado | lower }}">{{ compra.estado }}</span>
+                <span class="compra-estado estado-{{ compra.estado | lower }}">{{ compra.estado | replace('Pendiente_pago', 'Pendiente de pago') }}</span>
             </div>
             <div class="compra-acciones">
 

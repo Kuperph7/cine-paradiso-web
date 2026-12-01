@@ -15,7 +15,13 @@ from flask import (
     url_for,
 )
 
-from app.services.api_client import api_delete, api_get, api_patch, api_post
+from app.services.api_client import (
+    api_delete,
+    api_get,
+    api_patch,
+    api_post,
+    codigo_error_api,
+)
 
 cliente_bp = Blueprint("cliente", __name__) 
 
@@ -36,21 +42,35 @@ def evitar_cache_en_compra(respuesta):
     return respuesta
 
 
-def _mensaje_error_api(respuesta, mensaje_predeterminado):
-    """Extrae la descripción pública del formato de errores del backend."""
-    try:
-        cuerpo = respuesta.json()
-        detalles = cuerpo.get("detalles", [])
-        if detalles:
-            return detalles[0].get("mensaje", mensaje_predeterminado)
+MENSAJES_DE_COMPRA = {
+    "BUTACA_NO_DISPONIBLE": "Una de las butacas elegidas ya no está disponible. Elegí otra.",
+    "BUTACA_NO_ENCONTRADA": "Una de las butacas elegidas ya no está disponible. Elegí otra.",
+    "COMPRA_YA_CANCELADA": "Esta compra ya fue cancelada.",
+    "COMPRA_YA_CONFIRMADA": "Esta compra ya fue confirmada.",
+    "ENTRADA_YA_UTILIZADA": "No podés cancelar la compra porque ya se usó una de sus entradas.",
+    "ESTACIONAMIENTO_AGOTADO": (
+        "Ya no hay suficientes lugares de estacionamiento. Revisá la cantidad elegida."
+    ),
+    "FUNCION_NO_DISPONIBLE": "Esta función ya no admite compras. Elegí otra función.",
+    "FUNCION_NO_ENCONTRADA": "No encontramos la función elegida. Elegí otra función.",
+    "LIMITE_ESTACIONAMIENTO_EXCEDIDO": "Podés reservar hasta un lugar de estacionamiento por entrada.",
+    "PAGO_EN_PROCESO": "Volvé al pago pendiente para cancelar la compra.",
+    "PAGO_FINALIZADO": "Este pago ya finalizó.",
+    "PAGO_NO_INICIADO": "Volvé al resumen para iniciar el pago.",
+    "PAGO_YA_INICIADO": "Ya tenés un pago pendiente para esta reserva.",
+    "PLAZO_CANCELACION_VENCIDO": "Podés cancelar la compra hasta una hora antes de la función.",
+    "RESERVA_VENCIDA": "Tu reserva venció. Elegí tus butacas nuevamente.",
+    "SERVICIO_INACTIVO": (
+        "Uno de los productos elegidos ya no está disponible. Revisá tu selección."
+    ),
+    "SERVICIO_NO_ENCONTRADO": (
+        "Uno de los productos elegidos ya no está disponible. Revisá tu selección."
+    ),
+}
 
-        # Compatibilidad temporal con respuestas anteriores del backend.
-        errores = cuerpo.get("errors", [])
-        if errores:
-            return errores[0].get("description", mensaje_predeterminado)
-    except (AttributeError, TypeError, ValueError):
-        pass
-    return mensaje_predeterminado
+
+def _mensaje_error_compra(respuesta, mensaje_predeterminado):
+    return MENSAJES_DE_COMPRA.get(codigo_error_api(respuesta), mensaje_predeterminado)
 
 
 def _cargar_contexto_funcion(funcion_id):
@@ -393,7 +413,7 @@ def detalle_pelicula(pelicula_id):
         current_app.logger.exception(
             "Error al conectar con la API"
         )
-        error = "No se pudo conectar con el servidor."
+        error = "No se pudo cargar el detalle de la película. Intentá nuevamente."
 
     return render_template(
         "cliente/detalle_pelicula.html",
@@ -461,12 +481,12 @@ def seleccionar_butacas(funcion_id):
             "No fue posible consultar las butacas de la función %s",
             funcion_id,
         )
-        error = "No se pudo conectar con el servidor para cargar las butacas."
+        error = "No pudimos cargar las butacas. Intentá nuevamente."
     except (KeyError, StopIteration, TypeError, ValueError):
         current_app.logger.exception(
             "La API devolvió datos de butacas con un formato inválido"
         )
-        error = "No se pudo interpretar la disponibilidad de las butacas."
+        error = "No pudimos cargar las butacas. Intentá nuevamente."
 
     return render_template(
         "cliente/seleccionar_butacas.html",
@@ -504,7 +524,7 @@ def retener_butacas(funcion_id):
             headers={"Authorization": f"Bearer {token}"},
         )
     except requests.exceptions.RequestException:
-        flash("No se pudo conectar con el servidor para retener las butacas.", "error")
+        flash("No pudimos reservar tus butacas. Intentá nuevamente.", "error")
         return redirect(
             url_for("cliente.seleccionar_butacas", funcion_id=funcion_id)
         )
@@ -527,9 +547,9 @@ def retener_butacas(funcion_id):
         )
 
     flash(
-        _mensaje_error_api(
+        _mensaje_error_compra(
             respuesta,
-            "Otra persona retuvo una de esas butacas. Elegí nuevamente.",
+            "No pudimos reservar tus butacas. Intentá nuevamente.",
         ),
         "error",
     )
@@ -638,10 +658,10 @@ def seleccionar_servicios():
         ]
     except requests.exceptions.RequestException:
         current_app.logger.exception("No fue posible cargar el catálogo de Candy")
-        error = "No se pudo conectar con el servidor para cargar Candy."
+        error = "No pudimos cargar los productos de Candy. Intentá nuevamente."
     except (AttributeError, KeyError, TypeError, ValueError):
         current_app.logger.exception("La API devolvió servicios inválidos")
-        error = "No se pudo interpretar el catálogo de Candy."
+        error = "No pudimos cargar los productos de Candy. Intentá nuevamente."
 
     resumen_url = url_for(
         "cliente.resumen_compra",
@@ -706,14 +726,14 @@ def resumen_compra():
         respuesta_servicios.raise_for_status()
         servicios_api = respuesta_servicios.json().get("servicios", [])
     except requests.exceptions.RequestException:
-        flash("No se pudo validar la selección con el servidor.", "error")
+        flash("No pudimos cargar el resumen de tu compra. Intentá nuevamente.", "error")
         return redirect(
             url_for("cliente.seleccionar_butacas", funcion_id=funcion_id)
             if funcion_id is not None
             else url_for("cliente.cartelera")
         )
     except (KeyError, TypeError, ValueError):
-        flash("La información de la función no tiene el formato esperado.", "error")
+        flash("No pudimos cargar el resumen de tu compra. Intentá nuevamente.", "error")
         return redirect(
             url_for("cliente.seleccionar_butacas", funcion_id=funcion_id)
             if funcion_id is not None
@@ -887,14 +907,30 @@ def resumen_compra():
         else 0
     )
 
-    # Cada resumen habilita una sola confirmación. Un formulario viejo
-    # (doble clic, o "atrás" después de comprar) no puede crear otra compra.
-    session["checkout_id"] = secrets.token_urlsafe(16)
-    _recordar_reserva_activa(
-        reserva,
-        "resumen",
-        request.full_path.rstrip("?"),
-    )
+    pago_iniciado = reserva["estado"] == "pago_en_proceso"
+    if pago_iniciado:
+        # Volver desde la pantalla de pago no debe iniciar otro intento. La
+        # reserva ya contiene la compra pendiente y se puede reabrir por id.
+        session.pop("checkout_id", None)
+        _recordar_reserva_activa(
+            reserva,
+            "pago",
+            url_for(
+                "cliente.pago_pendiente",
+                reserva_id=reserva_id,
+            ),
+        )
+        checkout_id = None
+    else:
+        # Cada resumen habilita una sola confirmación. Un formulario viejo
+        # (doble clic, o "atrás" después de comprar) no puede crear otra compra.
+        checkout_id = secrets.token_urlsafe(16)
+        session["checkout_id"] = checkout_id
+        _recordar_reserva_activa(
+            reserva,
+            "resumen",
+            request.full_path.rstrip("?"),
+        )
 
     return render_template(
         "cliente/resumen_compra.html",
@@ -906,7 +942,7 @@ def resumen_compra():
         total_estacionamiento=total_estacionamiento,
         total=total_entradas + total_servicios + total_estacionamiento,
         candy_url=candy_url,
-        checkout_id=session["checkout_id"],
+        checkout_id=checkout_id,
         reserva=reserva,
         reserva_id=reserva_id,
     )
@@ -963,7 +999,7 @@ def confirmar_compra():
             },
         )
     except requests.exceptions.RequestException:
-        flash("No se pudo conectar con el servidor para iniciar el pago.", "error")
+        flash("No pudimos iniciar el pago. Intentá nuevamente.", "error")
         return redirect(resumen_url)
 
     if respuesta.status_code in {200, 202}:
@@ -987,15 +1023,31 @@ def confirmar_compra():
         _recordar_reserva_activa(reserva, "pago", continuar_url)
         return redirect(continuar_url)
 
+    # Defensa para una pestaña restaurada desde caché o abierta antes de que
+    # otra pestaña iniciara el pago. El intento existente sigue siendo el que
+    # corresponde abrir; no hay que volver a generar un checkout.
+    if respuesta.status_code == 409 and codigo_error_api(respuesta) == "PAGO_YA_INICIADO":
+        session.pop("checkout_id", None)
+        continuar_url = url_for(
+            "cliente.pago_pendiente",
+            reserva_id=reserva_id,
+        )
+        session["reserva_activa"] = {
+            "id": reserva_id,
+            "etapa": "pago",
+            "continuar_url": continuar_url,
+        }
+        return redirect(continuar_url)
+
     if respuesta.status_code == 401:
         session.clear()
         flash("Tu sesión venció. Iniciá sesión nuevamente.", "error")
         return redirect(url_for("auth.login", next=resumen_url))
 
     flash(
-        _mensaje_error_api(
+        _mensaje_error_compra(
             respuesta,
-            "No fue posible iniciar el pago.",
+            "No pudimos iniciar el pago. Intentá nuevamente.",
         ),
         "error",
     )
@@ -1062,7 +1114,7 @@ def resolver_pago_simulado(reserva_id):
             headers={"Authorization": f"Bearer {token}"},
         )
     except requests.exceptions.RequestException:
-        flash("No se pudo resolver el pago con el servidor.", "error")
+        flash("No pudimos completar la operación. Intentá nuevamente.", "error")
         return redirect(
             url_for("cliente.pago_pendiente", reserva_id=reserva_id)
         )
@@ -1100,7 +1152,9 @@ def resolver_pago_simulado(reserva_id):
         )
 
     flash(
-        _mensaje_error_api(respuesta, "No fue posible resolver el pago."),
+        _mensaje_error_compra(
+            respuesta, "No pudimos completar la operación. Intentá nuevamente."
+        ),
         "error",
     )
     if respuesta.status_code == 410:
@@ -1120,7 +1174,7 @@ def estado_reserva(reserva_id):
     try:
         return jsonify(respuesta.json()), respuesta.status_code
     except ValueError:
-        return jsonify({"mensaje": "Respuesta inválida del servidor."}), 502
+        return jsonify({"mensaje": "No pudimos consultar el estado de la reserva."}), 502
 
 
 @cliente_bp.post("/reservas/<string:reserva_id>/cancelar")
@@ -1141,7 +1195,7 @@ def cancelar_reserva(reserva_id):
         session.pop("ultimo_pago", None)
         flash("La reserva fue cancelada y las butacas quedaron disponibles.", "success")
     else:
-        flash(_mensaje_error_api(respuesta, "No se pudo cancelar la reserva."), "error")
+        flash(_mensaje_error_compra(respuesta, "No se pudo cancelar la reserva."), "error")
     return redirect(url_for("cliente.cartelera"))
 
 
@@ -1228,7 +1282,7 @@ def mis_entradas():
             flash("No se pudo obtener el historial de compras.", "error")
     except (requests.exceptions.RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("No fue posible cargar el historial")
-        flash("No se pudo conectar con el servidor de compras.", "error")
+        flash("No pudimos cargar tus entradas. Intentá nuevamente.", "error")
 
     return render_template("cliente/mis_entradas.html", compras=entradas_data)
 
@@ -1258,7 +1312,7 @@ def detalle_entrada(entrada_id):
         flash("No se encontró la entrada solicitada.", "error")
     except (requests.exceptions.RequestException, KeyError, TypeError, ValueError):
         current_app.logger.exception("No fue posible consultar la entrada")
-        flash("No se pudo conectar con el servidor de entradas.", "error")
+        flash("No pudimos cargar la entrada. Intentá nuevamente.", "error")
 
     return redirect(url_for("cliente.mis_entradas"))
 
@@ -1285,12 +1339,12 @@ def cancelar_compra(compra_id):
             flash(f"La compra #{compra_id} fue cancelada.", "success")
         else:
             flash(
-                _mensaje_error_api(response, "No se pudo cancelar la compra."),
+                _mensaje_error_compra(response, "No se pudo cancelar la compra."),
                 "error",
             )
     except requests.exceptions.RequestException:
         current_app.logger.exception("No fue posible cancelar la compra")
-        flash("No se pudo conectar con el servidor de compras.", "error")
+        flash("No pudimos cancelar la compra. Intentá nuevamente.", "error")
 
     return redirect(url_for("cliente.mis_entradas"))
 

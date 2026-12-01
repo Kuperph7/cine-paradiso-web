@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, time, timedelta
 from functools import wraps
 from zoneinfo import ZoneInfo
@@ -9,6 +10,12 @@ from requests.exceptions import RequestException
 from app.services.api_client import api_delete, api_get, api_patch, api_post
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+DETALLES_TECNICOS = re.compile(
+    r"\b(?:api|servidor|backend|base de datos|json|https?|token|jwt|authorization|"
+    r"idempotency-key|tmdb|sql|mysql|rfc 3339|iso 8601|booleano|\w+_\w+)\b",
+    re.IGNORECASE,
+)
 
 def admin_required(funcion):
     @wraps(funcion)
@@ -24,14 +31,26 @@ def admin_required(funcion):
         return funcion(*args, **kwargs)
     return funcion_protegida
 
-def obtener_errores_api(respuesta):
+def obtener_errores_api(respuesta, mensaje_predeterminado=None):
+    if mensaje_predeterminado is None:
+        mensaje_predeterminado = (
+            "Revisá los datos e intentá nuevamente."
+            if respuesta.status_code in {400, 422}
+            else "No pudimos completar la operación. Intentá nuevamente."
+        )
+    if respuesta.status_code >= 500:
+        return [mensaje_predeterminado]
+
     try:
         datos = respuesta.json()
     except ValueError:
-        return ["El servidor devolvió una respuesta inválida."]
+        return [mensaje_predeterminado]
 
     if not isinstance(datos, dict):
-        return ["El servidor devolvió una respuesta inválida."]
+        return [mensaje_predeterminado]
+
+    if datos.get("codigo") == "URL_INVALIDA":
+        return ["Ingresá un enlace válido para el póster."]
 
     errores = []
     detalles = datos.get("detalles", [])
@@ -40,30 +59,39 @@ def obtener_errores_api(respuesta):
         for detalle in detalles:
             if isinstance(detalle, dict):
                 mensaje = detalle.get("mensaje")
-                if isinstance(mensaje, str) and mensaje:
+                if (
+                    isinstance(mensaje, str)
+                    and mensaje.strip()
+                    and not DETALLES_TECNICOS.search(mensaje)
+                ):
                     errores.append(mensaje)
 
     if errores:
         return errores
 
     mensaje = datos.get("mensaje")
-    if isinstance(mensaje, str) and mensaje:
+    if (
+        isinstance(mensaje, str)
+        and mensaje.strip()
+        and not DETALLES_TECNICOS.search(mensaje)
+    ):
         return [mensaje]
 
-    return ["No fue posible completar la operación."]
+    return [mensaje_predeterminado]
 
 
 def cargar_categorias_pelicula():
+    mensaje_error = "No pudimos cargar las categorías. Intentá nuevamente."
     try:
         respuesta = api_get("/categorias")
         if respuesta.status_code != 200:
-            return [], obtener_errores_api(respuesta)
+            return [], obtener_errores_api(respuesta, mensaje_error)
 
         datos = respuesta.json()
         categorias = datos.get("categorias") if isinstance(datos, dict) else None
 
         if not isinstance(categorias, list):
-            return [], ["La API devolvió un listado de categorías inválido."]
+            return [], [mensaje_error]
 
         for categoria in categorias:
             if (
@@ -72,13 +100,11 @@ def cargar_categorias_pelicula():
                 or categoria["id"] <= 0
                 or not isinstance(categoria.get("nombre"), str)
             ):
-                return [], ["La API devolvió una categoría inválida."]
+                return [], [mensaje_error]
 
         return categorias, []
-    except requests.RequestException:
-        return [], ["No se pudieron cargar las categorías. Intentá nuevamente."]
-    except ValueError:
-        return [], ["La API devolvió una respuesta de categorías inválida."]
+    except (requests.RequestException, ValueError):
+        return [], [mensaje_error]
 
 
 def preparar_datos_pelicula(formulario):
@@ -103,7 +129,7 @@ def preparar_datos_pelicula(formulario):
         try:
             datos["id_externo"] = int(id_externo)
         except ValueError:
-            errores.append("El identificador externo debe ser un número entero.")
+            errores.append("Volvé a buscar la película en el catálogo externo.")
 
     if formulario.get("categorias_cargadas") == "1":
         datos["categoria_ids"] = []
@@ -134,6 +160,7 @@ def renderizar_peliculas(formulario=None, errores_formulario=None, abrir_formula
     peliculas_externas = []
     errores = []
     errores_externos = []
+    mensaje_error = "No pudimos cargar las películas de Cine Paradiso. Intentá nuevamente."
 
     try:
         respuesta = api_get(
@@ -149,16 +176,13 @@ def renderizar_peliculas(formulario=None, errores_formulario=None, abrir_formula
             if not isinstance(peliculas_sistema, list):
                 raise ValueError("Listado inválido")
         else:
-            errores = obtener_errores_api(respuesta)
-    except requests.exceptions.JSONDecodeError:
-        errores = ["La API devolvió una respuesta inválida."]
-    except requests.RequestException:
-        errores = ["No fue posible conectar con la API. Intentá nuevamente."]
-    except (ValueError, KeyError, TypeError):
+            errores = obtener_errores_api(respuesta, mensaje_error)
+    except (requests.RequestException, ValueError, KeyError, TypeError):
         peliculas_sistema = []
-        errores = ["La API devolvió un listado de películas inválido."]
+        errores = [mensaje_error]
 
     if titulo_externo:
+        mensaje_error_externo = "No pudimos buscar en el catálogo externo. Intentá nuevamente."
         try:
             respuesta_externa = api_get(
                 "/admin/peliculas/externas",
@@ -173,14 +197,12 @@ def renderizar_peliculas(formulario=None, errores_formulario=None, abrir_formula
                 if not isinstance(peliculas_externas, list):
                     raise ValueError("Listado inválido")
             else:
-                errores_externos = obtener_errores_api(respuesta_externa)
-        except requests.exceptions.JSONDecodeError:
-            errores_externos = ["El catálogo externo devolvió una respuesta inválida."]
-        except requests.RequestException:
-            errores_externos = ["No fue posible conectar con la API. Intentá nuevamente."]
-        except (ValueError, KeyError, TypeError):
+                errores_externos = obtener_errores_api(
+                    respuesta_externa, mensaje_error_externo
+                )
+        except (requests.RequestException, ValueError, KeyError, TypeError):
             peliculas_externas = []
-            errores_externos = ["El catálogo externo devolvió un listado inválido."]
+            errores_externos = [mensaje_error_externo]
 
     categorias, errores_categorias = cargar_categorias_pelicula()
 
@@ -207,6 +229,7 @@ def seleccionar_pelicula_externa(id_externo):
     formulario = {"id_externo": str(id_externo)}
     errores = []
     estado = 200
+    mensaje_error = "No pudimos cargar la película. Intentá nuevamente."
 
     try:
         respuesta = api_get(
@@ -231,17 +254,14 @@ def seleccionar_pelicula_externa(id_externo):
                     for categoria_id in pelicula.get("categoria_ids", [])
                 ]
             else:
-                errores = ["La API devolvió un detalle de película inválido."]
+                errores = [mensaje_error]
                 estado = 502
         else:
-            errores = obtener_errores_api(respuesta)
+            errores = obtener_errores_api(respuesta, mensaje_error)
             estado = respuesta.status_code
 
-    except requests.RequestException:
-        errores = ["No se pudo conectar con la API para consultar la película."]
-        estado = 502
-    except ValueError:
-        errores = ["La API devolvió una respuesta inválida."]
+    except (requests.RequestException, ValueError):
+        errores = [mensaje_error]
         estado = 502
 
     return renderizar_peliculas(
@@ -462,7 +482,7 @@ def funciones():
                 mensaje_accion = "Revisá los datos ingresados."
 
             except RequestException:
-                mensaje_accion = "No fue posible conectar con la API."
+                mensaje_accion = "No pudimos crear la función. Intentá nuevamente."
 
 
     if request.method == "POST" and request.form.get("accion"):
@@ -537,10 +557,10 @@ def funciones():
                     )
 
             except ValueError:
-                mensaje_accion = "El identificador de la función no es válido."
+                mensaje_accion = "Revisá los datos de la función e intentá nuevamente."
 
             except RequestException:
-                mensaje_accion = "No fue posible conectar con la API."
+                mensaje_accion = "No pudimos actualizar la función. Intentá nuevamente."
 
 
     try:
@@ -558,10 +578,10 @@ def funciones():
                     "%d/%m/%Y %H:%M"
                 )
         else:
-            mensaje_error = "No pudieron cargar las funciones"
+            mensaje_error = "No pudimos cargar las funciones."
 
     except (RequestException, ValueError):
-        mensaje_error = "No fue posible conectar con la API"
+        mensaje_error = "No pudimos cargar las funciones. Intentá nuevamente."
 
     try:
         respuesta_peliculas = api_get(
@@ -590,7 +610,7 @@ def funciones():
                 mensaje_salas = "No se pudieron cargar las salas."
 
         except (RequestException, ValueError):
-            mensaje_salas = "No fue posible conectar con la API de salas."
+            mensaje_salas = "No pudimos cargar las salas. Intentá nuevamente."
     else:
         mensaje_salas = "Iniciá sesión como administrador para cargar las salas."
 
@@ -905,9 +925,9 @@ def estadisticas():
         respuesta.raise_for_status()
 
     except requests.RequestException:
-        errores.append("No fue posible conectar con la API. Intentá nuevamente.")
+        errores.append("No pudimos cargar las estadísticas. Intentá nuevamente.")
     except (ValueError, KeyError, TypeError):
-        errores.append("La API devolvió estadísticas con un formato inválido.")
+        errores.append("No pudimos cargar las estadísticas. Intentá nuevamente.")
 
     parametros = {}
     for clave in PARAMETROS_ESTADISTICAS:
@@ -1032,7 +1052,7 @@ def validar_entrada():
                     error = " ".join(obtener_errores_api(respuesta))
 
             except (requests.exceptions.RequestException, ValueError):
-                error = "No fue posible validar la entrada con la API."
+                error = "No pudimos validar la entrada. Intentá nuevamente."
 
     return render_template(
         "administrador/validar_entrada.html",
