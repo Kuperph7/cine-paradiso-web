@@ -3,11 +3,12 @@
 {% block title %}Validar entrada | Administración{% endblock %}
 
 {% block extra_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/validar_entrada.css') }}">
+{% endblock %}
 
-<link rel="stylesheet"
-
-      href="{{ url_for('static', filename='css/validar_entrada.css') }}">
-
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/jsQR.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/qr_scanner.js') }}" defer></script>
 {% endblock %}
 
 {% block admin_content %}
@@ -15,16 +16,32 @@
 <h1>Validar entrada QR</h1>
 
 <p>
-    Ingresá el código QR y el ID de la función
-    para comprobar si la entrada permite el ingreso.
+    Escaneá o ingresá el código QR para comprobar si la entrada permite el ingreso.
 </p>
 
 <form class="validar-entrada-form"
       method="POST"
       action="{{ url_for('admin.validar_entrada') }}">
 
+    <section class="qr-reader" aria-labelledby="qr-reader-title">
+        <div class="qr-reader-heading">
+            <h2 id="qr-reader-title">Lector con cámara</h2>
+            <p>Apuntá la cámara al QR de la entrada. Cuando se detecte, revisá el código y confirmá la validación.</p>
+        </div>
+
+        <video id="qr-video" playsinline muted hidden></video>
+        <p id="qr-reader-status" class="qr-reader-status" aria-live="polite">
+            La cámara está detenida.
+        </p>
+
+        <div class="qr-reader-actions">
+            <button type="button" id="qr-reader-start">Iniciar lector QR</button>
+            <button type="button" id="qr-reader-stop" hidden>Detener cámara</button>
+        </div>
+    </section>
+
     <div class="validar-entrada-field">
-        <label for="codigo_qr">Código QR</label>
+        <label for="codigo_qr">Código leído</label>
         <input
             type="text"
             id="codigo_qr"
@@ -32,37 +49,33 @@
             value="{{ codigo_qr }}"
             placeholder="QRCINE-..."
             required
+            autocomplete="off"
         >
+        <small>También podés escribir o pegar el código manualmente.</small>
     </div>
 
-    <div class="validar-entrada-field">
-        <label for="funcion_id">ID de la función</label>
-        <input
-            type="number"
-            id="funcion_id"
-            name="funcion_id"
-            value="{{ funcion_id }}"
-            min="1"
-            required
-        >
-    </div>
-
-    <button type="submit">Validar entrada</button>
+    <button type="submit" class="validar-entrada-submit">Validar entrada</button>
 
 </form>
 
 {% if resultado %}
-    <section role="status">
-        <h2>Ingreso permitido</h2>
-        <p>{{ resultado.mensaje }}</p>
-        <p>Entrada: {{ resultado.entrada_id }}</p>
-        <p>Función: {{ resultado.funcion_id }}</p>
-        <p>Estado: {{ resultado.estado }}</p>
+    <section class="validation-result validation-result-success" role="status" tabindex="-1">
+        <div class="validation-result-icon" aria-hidden="true">✓</div>
+        <div>
+            <p class="validation-result-label">VALIDACIÓN CORRECTA</p>
+            <h2>Entrada validada — ingreso permitido</h2>
+            <p>{{ resultado.mensaje }}</p>
+            <dl class="validation-result-details">
+                <div><dt>Entrada</dt><dd>#{{ resultado.entrada_id }}</dd></div>
+                <div><dt>Función</dt><dd>#{{ resultado.funcion_id }}</dd></div>
+                <div><dt>Estado</dt><dd>{{ resultado.estado }}</dd></div>
+            </dl>
+        </div>
     </section>
 {% endif %}
 
 {% if error %}
-    <section role="alert">
+    <section class="validation-result validation-result-error" role="alert">
         <h2>No se pudo validar la entrada</h2>
         <p>{{ error }}</p>
     </section>

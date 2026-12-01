@@ -2,14 +2,21 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
+    width: 100%;
     max-width: 600px;
+    box-sizing: border-box;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
 }
 
 .validar-entrada-field {
-    display: grid;
-    grid-template-columns: 150px minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
 }
 
 .validar-entrada-field label {
@@ -19,18 +26,6 @@
 .validar-entrada-field input {
     width: 100%;
     box-sizing: border-box;
-}
-
-
-.validar-entrada-form {
-    padding: 24px;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #ffffff;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
-}
-
-.validar-entrada-field input {
     padding: 10px 12px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
@@ -44,55 +39,181 @@
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
-.validar-entrada-form button[type="submit"] {
+.validar-entrada-field small,
+.qr-reader-heading p {
+    color: #475569;
+}
+
+.validar-entrada-form button {
     padding: 10px 18px;
-    border: none;
     border-radius: 6px;
-    background: #2563eb;
-    color: #ffffff;
+    font: inherit;
     font-weight: 600;
     cursor: pointer;
+}
+
+.validar-entrada-submit {
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
     transition: background-color 0.2s ease;
 }
 
-.validar-entrada-form button[type="submit"]:hover {
+.validar-entrada-submit:hover {
     background: #1d4ed8;
 }
 
-.validar-entrada-form button[type="submit"]:focus-visible {
+.validar-entrada-submit:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.validar-entrada-form button:focus-visible {
     outline: 3px solid rgba(37, 99, 235, 0.3);
     outline-offset: 2px;
 }
 
+.qr-reader {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+}
 
-[role="status"],
-[role="alert"] {
-    margin-top: 20px;
-    padding: 16px;
+.qr-reader-heading h2,
+.qr-reader-heading p {
+    margin: 0;
+}
+
+.qr-reader-heading p {
+    margin-top: 6px;
+}
+
+#qr-video {
+    width: 100%;
+    max-height: 360px;
     border-radius: 8px;
+    background: #0f172a;
+    object-fit: cover;
 }
 
-[role="status"] {
-    border: 1px solid #86efac;
-    background: #f0fdf4;
+.qr-reader-status {
+    margin: 0;
+    font-weight: 600;
+    color: #334155;
 }
 
-[role="alert"] {
-    border: 1px solid #fca5a5;
-    background: #fef2f2;
+.qr-reader-status[data-state="success"] {
+    color: #166534;
 }
 
+.qr-reader-status[data-state="error"] {
+    color: #991b1b;
+}
+
+.qr-reader-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.qr-reader-actions button {
+    flex: 1 1 180px;
+    border: 1px solid #0f2a55;
+    background: #ffffff;
+    color: #0f2a55;
+}
+
+.validation-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
+    max-width: 600px;
+    box-sizing: border-box;
+    margin-top: 20px;
+    padding: 22px;
+    border: 2px solid;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(15, 42, 85, 0.08);
+}
+
+.validation-result h2,
+.validation-result p {
+    margin-top: 0;
+}
+
+.validation-result-success {
+    border-color: #16a34a;
+    background: #ecfdf3;
+    color: #14532d;
+}
+
+.validation-result-error {
+    display: block;
+    border-color: #dc2626;
+    background: #fff1f2;
+    color: #7f1d1d;
+}
+
+.validation-result-icon {
+    display: flex;
+    flex: 0 0 46px;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.validation-result-label {
+    margin-bottom: 4px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.validation-result-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    margin: 14px 0 0;
+}
+
+.validation-result-details div {
+    display: flex;
+    gap: 6px;
+}
+
+.validation-result-details dt {
+    font-weight: 700;
+}
+
+.validation-result-details dd {
+    margin: 0;
+}
 
 @media (max-width: 600px) {
     .validar-entrada-form {
         padding: 16px;
     }
 
-    .validar-entrada-field {
-        grid-template-columns: 1fr;
+    .validar-entrada-submit {
+        width: 100%;
     }
 
-    .validar-entrada-form button[type="submit"] {
-        width: 100%;
+    .qr-reader {
+        padding: 14px;
+    }
+
+    .validation-result {
+        padding: 16px;
     }
 }

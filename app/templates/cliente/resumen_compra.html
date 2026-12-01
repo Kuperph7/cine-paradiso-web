@@ -109,11 +109,12 @@
             {% endif %}
         </div>
 
+        {% if estacionamiento_catalogo %}
         <div class="checkout-group">
             <div class="checkout-group-heading">
                 <div>
                     <p class="checkout-item-label">Estacionamiento</p>
-                    <h3>Lugar para tu vehículo</h3>
+                    <h3>{{ estacionamiento_catalogo.descripcion or "Lugar para tu vehículo" }}</h3>
                 </div>
                 {% if compra.estacionamiento %}
                 <a href="{{ quitar_estacionamiento_url }}">Quitar</a>
@@ -147,22 +148,25 @@
                 <input type="hidden" name="cantidad_{{ servicio.servicio_id }}" value="{{ servicio.cantidad }}">
                 {% endfor %}
                 <input type="hidden" name="servicio_ids" value="{{ estacionamiento_catalogo.id }}">
-                <label for="resumen-cantidad-estacionamiento">Cantidad de lugares</label>
+                <label for="resumen-cantidad-estacionamiento">
+                    Cantidad de lugares (máx 1 por entrada)
+                </label>
                 <input
                     id="resumen-cantidad-estacionamiento"
                     name="cantidad_{{ estacionamiento_catalogo.id }}"
                     type="number"
                     min="1"
-                    max="{{ estacionamiento_catalogo.disponibles if estacionamiento_catalogo.disponibles > 0 else 1 }}"
+                    max="{{ estacionamiento_catalogo.max_reservable if estacionamiento_catalogo.max_reservable > 0 else 1 }}"
                     value="1"
-                    {% if estacionamiento_catalogo.disponibles == 0 %}disabled{% endif %}
+                    {% if estacionamiento_catalogo.max_reservable == 0 %}disabled{% endif %}
                 >
-                <button class="parking-button" type="submit" {% if estacionamiento_catalogo.disponibles == 0 %}disabled{% endif %}>
-                    {{ "Sin lugares disponibles" if estacionamiento_catalogo.disponibles == 0 else "Reservar" }}
+                <button class="parking-button" type="submit" {% if estacionamiento_catalogo.max_reservable == 0 %}disabled{% endif %}>
+                    {{ "Sin lugares disponibles" if estacionamiento_catalogo.max_reservable == 0 else "Reservar" }}
                 </button>
             </form>
             {% endif %}
         </div>
+        {% endif %}
     </section>
 
     <aside class="checkout-summary" aria-labelledby="checkout-summary-title">
@@ -178,10 +182,12 @@
                 <dt>Productos</dt>
                 <dd>${{ "{:,.0f}".format(total_servicios).replace(",", ".") }}</dd>
             </div>
+            {% if estacionamiento_catalogo or total_estacionamiento > 0 %}
             <div>
                 <dt>Reserva de estacionamiento</dt>
                 <dd>${{ "{:,.0f}".format(total_estacionamiento).replace(",", ".") }}</dd>
             </div>
+            {% endif %}
             <div class="checkout-total-final">
                 <dt>Total</dt>
                 <dd>${{ "{:,.0f}".format(total).replace(",", ".") }}</dd>

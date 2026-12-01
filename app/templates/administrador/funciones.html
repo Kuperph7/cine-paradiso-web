@@ -3,14 +3,17 @@
 {% block title %}Funciones | Administración{% endblock %}
 
 {% block admin_content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/funciones.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/funciones.css', v='paneles-9') }}">
 
 <section class="funciones-page" aria-labelledby="funciones-title">
     <h1 id="funciones-title">Funciones</h1>
 
     <div class="funciones-layout">
-        <section class="funcion-form-card" aria-labelledby="generar-title">
-            <h2 id="generar-title">Generar Función</h2>
+        <details class="funciones-panel funcion-form-card">
+            <summary class="funciones-panel-summary">
+                <h2 id="generar-title">Generar función</h2>
+                <span class="funciones-panel-chevron" aria-hidden="true"></span>
+            </summary>
             {% if mensaje_accion %}
                 <p>{{ mensaje_accion }}</p>
             {% endif %}
@@ -74,10 +77,13 @@
 
                 <button type="submit">Generar</button>
             </form>
-        </section>
+        </details>
 
-        <section class="funciones-list-section" aria-labelledby="lista-funciones-title">
-            <h2 id="lista-funciones-title">Listado de funciones</h2>
+        <details class="funciones-panel funciones-list-section">
+            <summary class="funciones-panel-summary">
+                <h2 id="lista-funciones-title">Listado de funciones</h2>
+                <span class="funciones-panel-chevron" aria-hidden="true"></span>
+            </summary>
 
             <div class="funciones-table-wrap">
                 <table class="funciones-table">
@@ -93,24 +99,29 @@
                         {% for funcion in funciones %}
                         <tr>
                             <td data-label="Función">
-                                Función {{ funcion.id  }}
-                                - Pelicula {{ funcion.pelicula_id }}
+                                <span class="funcion-cell-value">
+                                    Función {{ funcion.id  }}
+                                    - Pelicula {{ funcion.pelicula_id }}
+                                </span>
                             </td>
 
                             <td data-label="Sala y horario">
-                                {{ funcion.sala_id }}
-                                - {{ funcion.fecha_hora}}
-                                <br>
-                                {{ funcion.formato or 'Sin formato' }}
-                                · {{ funcion.idioma or 'Sin idioma' }}
+                                <span class="funcion-cell-value">
+                                    {{ funcion.sala_id }}
+                                    - {{ funcion.fecha_hora_formateada }}
+                                    <br>
+                                    {{ funcion.formato or 'Sin formato' }}
+                                    · {{ funcion.idioma or 'Sin idioma' }}
+                                </span>
                             </td>
 
                             <td data-label="Estado">
-                                {{ funcion.estado }}
+                                <span class="funcion-cell-value">{{ funcion.estado }}</span>
                             </td>
 
 
                             <td data-label="Acciones">
+                                <div class="funcion-actions">
                                 {% if session.get("access_token") %}
 
                                     <!-- Cancelar o publicar una función -->
@@ -126,113 +137,26 @@
                                                 Cancelar
                                             </button>
                                         {% endif %}
-                                    </form>
-
-                                    <!-- Editar los datos de una función -->
-                                    <details>
-                                        <summary>Editar función</summary>
-
-                                        <form method="post" class="funcion-edicion">
-                                            <input type="hidden" name="accion" value="editar">
-                                            <input type="hidden" name="funcion_id" value="{{ funcion.id }}">
-
-                                            <label>
-                                                Película
-                                                <select name="pelicula_id" required>
-                                                    {% for pelicula in peliculas %}
-                                                        <option
-                                                            value="{{ pelicula.id }}"
-                                                            {% if pelicula.id == funcion.pelicula_id %}selected{% endif %}
-                                                        >
-                                                            {{ pelicula.titulo }}
-                                                        </option>
-                                                    {% endfor %}
-                                                </select>
-                                            </label>
-
-                                            <label>
-                                                Sala
-                                                <select name="sala_id" required>
-                                                    {% for sala in salas %}
-                                                        <option
-                                                            value="{{ sala.id }}"
-                                                            {% if sala.id == funcion.sala_id %}selected{% endif %}
-                                                        >
-                                                            {{ sala.nombre }}
-                                                        </option>
-                                                    {% endfor %}
-                                                </select>
-                                            </label>
-
-                                            <label>
-                                                Fecha
-                                                <input
-                                                    type="date"
-                                                    name="fecha"
-                                                    value="{{ funcion.fecha_hora[:10] }}"
-                                                    required
-                                                >
-                                            </label>
-
-                                            <label>
-                                                Horario
-                                                <input
-                                                    type="time"
-                                                    name="horario"
-                                                    value="{{ funcion.fecha_hora[11:16] }}"
-                                                    required
-                                                >
-                                            </label>
-
-                                            <label>
-                                                Precio
-                                                <input
-                                                    type="number"
-                                                    name="precio"
-                                                    value="{{ funcion.precio }}"
-                                                    min="0"
-                                                    step="1"
-                                                    required
-                                                >
-                                            </label>
-
-                                            {% set edicion_enviada = request.form.get('accion') == 'editar' and request.form.get('funcion_id') == (funcion.id|string) %}
-                                            {% set formato_actual = request.form.get('formato', '') if edicion_enviada else funcion.formato %}
-                                            {% set idioma_actual = request.form.get('idioma', '') if edicion_enviada else funcion.idioma %}
-
-                                            <label>
-                                                Formato
-                                                <select name="formato" required>
-                                                    <option value="">Seleccione un formato</option>
-                                                    {% for formato in formatos_funcion %}
-                                                    <option value="{{ formato }}"
-                                                        {% if formato_actual == formato %}selected{% endif %}>
-                                                        {{ formato }}
-                                                    </option>
-                                                    {% endfor %}
-                                                </select>
-                                            </label>
-
-                                            <label>
-                                                Idioma
-                                                <select name="idioma" required>
-                                                    <option value="">Seleccione un idioma</option>
-                                                    {% for idioma in idiomas_funcion %}
-                                                    <option value="{{ idioma }}"
-                                                        {% if idioma_actual == idioma %}selected{% endif %}>
-                                                        {{ idioma }}
-                                                    </option>
-                                                    {% endfor %}
-                                                </select>
-                                            </label>
-
-                                            <button type="submit">Guardar cambios</button>
-                                        </form>
-                                    </details>
-
+                                    </form>       
+                                    <button
+                                        type="button"
+                                        class="funcion-button"
+                                        data-editar-funcion
+                                        data-funcion-id="{{ funcion.id }}"
+                                        data-pelicula-id="{{ funcion.pelicula_id }}"
+                                        data-sala-id="{{ funcion.sala_id }}"
+                                        data-fecha="{{ funcion.fecha_hora[:10] }}"
+                                        data-horario="{{ funcion.fecha_hora[11:16] }}"
+                                        data-precio="{{ funcion.precio }}"
+                                        data-formato="{{ funcion.formato or '' }}"
+                                        data-idioma="{{ funcion.idioma or '' }}"
+                                    >
+                                        Editar
+                                    </button>
                                 {% else %}
                                     Iniciá sesión como administrador
                                 {% endif %}
+                                </div>
                             </td>
 
 
@@ -258,7 +182,112 @@
                     </span>
                 </footer>
             </div>
-        </section>
+        </details>
     </div>
 </section>
+<dialog class="funcion-dialog" id="funcion-dialog">
+
+    <form
+        method="post"
+        action="{{ url_for('admin.funciones') }}"
+        class="funcion-dialog-form"
+    >
+
+        <div class="funcion-dialog-header">
+            <h2>Editar función</h2>
+
+            <button
+                type="button"
+                data-cerrar-dialog
+                class="funcion-dialog-close"
+            >
+                ×
+            </button>
+        </div>
+
+        <input type="hidden" name="accion" value="editar">
+
+        <input
+            type="hidden"
+            name="funcion_id"
+            id="funcion-id-edicion"
+        >
+
+        <label for="pelicula-edicion">Película</label>
+        <select name="pelicula_id" id="pelicula-edicion" required>
+            {% for pelicula in peliculas %}
+                <option value="{{ pelicula.id }}">
+                    {{ pelicula.titulo }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="sala-edicion">Sala</label>
+        <select name="sala_id" id="sala-edicion" required>
+            {% for sala in salas %}
+                <option value="{{ sala.id }}">
+                    {{ sala.nombre }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="fecha-edicion">Fecha</label>
+        <input type="date" name="fecha" id="fecha-edicion" required>
+
+        <label for="horario-edicion">Horario</label>
+        <input type="time" name="horario" id="horario-edicion" required>
+
+        <label for="precio-edicion">Precio</label>
+        <input
+            type="number"
+            name="precio"
+            id="precio-edicion"
+            min="0"
+            step="1"
+            required
+        >
+
+        <label for="formato-edicion">Formato</label>
+        <select name="formato" id="formato-edicion" required>
+            <option value="">Seleccione un formato</option>
+            {% for formato in formatos_funcion %}
+                <option value="{{ formato }}">
+                    {{ formato }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="idioma-edicion">Idioma</label>
+        <select name="idioma" id="idioma-edicion" required>
+            <option value="">Seleccione un idioma</option>
+            {% for idioma in idiomas_funcion %}
+                <option value="{{ idioma }}">
+                    {{ idioma }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <div class="funcion-dialog-actions">
+            <button type="submit">
+                Guardar cambios
+            </button>
+
+            <button
+                type="button"
+                data-cerrar-dialog
+                class="funcion-dialog-cancel"
+            >
+                Cancelar
+            </button>
+        </div>
+
+    </form>
+
+</dialog>
+
+<script
+    src="{{ url_for('static', filename='js/funciones.js') }}"
+    defer
+></script>
+
 {% endblock %}

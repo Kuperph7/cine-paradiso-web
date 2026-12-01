@@ -5,7 +5,9 @@
     color: #101820;
     background: #a7bac8;
 }
-
+[data-pagination-list] > [hidden] {
+    display: none !important;
+}
 .salas-page *,
 .salas-page *::before,
 .salas-page *::after {

@@ -8,7 +8,7 @@ from flask import (
     url_for,
 )
 
-from app.services.api_client import api_post, api_get
+from app.services.api_client import api_post, api_get, api_patch
 
 
 auth_bp = Blueprint("auth", __name__)
@@ -51,8 +51,13 @@ def login():
         return redirect(url_for("cliente.cartelera"))
     error = None
     error_titulo = None
+    mensaje = request.args.get("mensaje", "").strip() or None
     destino = request.values.get("next", "")
     email = request.form.get("email", "") if request.method == "POST" else ""
+    token_recuperacion = request.values.get("token", "").strip()
+    mostrar_recuperacion = (
+        request.values.get("recuperar") == "1" or bool(token_recuperacion)
+    )
 
     if request.method == "POST":
         try:
@@ -104,8 +109,81 @@ def login():
         "auth/login.html",
         error=error,
         error_titulo=error_titulo,
+        mensaje=mensaje,
         next=destino,
         email=email,
+    )
+
+
+@auth_bp.route("/recuperar-password", methods=["GET", "POST"])
+def recuperar_password():
+    token_recuperacion = request.values.get("token", "").strip()
+    if request.method == "GET":
+        return render_template(
+            "auth/recuperar_password.html",
+            token_recuperacion=token_recuperacion,
+            email=request.args.get("email", "").strip(),
+        )
+
+    email = request.form.get("email", "").strip()
+    try:
+        respuesta = api_post(
+            "/auth/recuperar-password",
+            json={"email": email},
+        )
+        if respuesta.ok:
+            datos = respuesta.json()
+            mensaje = datos.get(
+                "mensaje",
+                "Se envió un correo con las instrucciones para restablecer tu contraseña.",
+            )
+            return render_template(
+                "auth/recuperar_password.html",
+                mensaje=mensaje,
+                email=email,
+                token_recuperacion="",
+            )
+        error = _mensaje_error_api(respuesta) or "No se pudo procesar la solicitud."
+    except requests.exceptions.RequestException:
+        error = "El servidor de autenticación no está disponible en este momento."
+
+    return render_template(
+        "auth/recuperar_password.html",
+        error=error,
+        error_titulo="No pudimos enviar el correo",
+        email=email,
+        token_recuperacion="",
+    )
+
+
+@auth_bp.post("/restablecer-password")
+def restablecer_password():
+    token = request.form.get("token", "").strip()
+    password = request.form.get("password", "")
+    try:
+        respuesta = api_post(
+            "/auth/restablecer-password",
+            json={"token": token, "password": password},
+        )
+        if respuesta.ok:
+            datos = respuesta.json()
+            mensaje = datos.get(
+                "mensaje",
+                "Tu contraseña ha sido actualizada correctamente. Ya podés iniciar sesión.",
+            )
+            return render_template(
+                "auth/login.html",
+                mensaje=mensaje,
+            )
+        error = _mensaje_error_api(respuesta) or "No se pudo restablecer la contraseña."
+    except requests.exceptions.RequestException:
+        error = "El servidor de autenticación no está disponible en este momento."
+
+    return render_template(
+        "auth/recuperar_password.html",
+        error=error,
+        error_titulo="No pudimos actualizar la contraseña",
+        token_recuperacion=token,
     )
 
 
@@ -173,6 +251,87 @@ def logout_get():
     session.clear()
     return redirect(url_for("cliente.cartelera"))
 
-@auth_bp.get("/perfil/configuracion")
+@auth_bp.route("/perfil/configuracion", methods=["GET", "POST"])
 def configuracion_perfil():
-    return render_template("auth/configuracion_perfil.html")
+    token = session.get("access_token")
+
+    if not token:
+        return redirect(
+            url_for("auth.login", next=request.path)
+        )
+
+    usuario = session.get("usuario", {})
+    error = None
+    mensaje = None
+    perfil_cargado = False
+
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "").strip()
+
+        if not nombre:
+            error = "El nombre es obligatorio."
+        else:
+            try:
+                respuesta = api_patch(
+                    "/auth/perfil",
+                    json={"nombre": nombre},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+                if respuesta.status_code == 401:
+                    session.clear()
+                    return redirect(
+                        url_for("auth.login", next=request.path)
+                    )
+
+                if respuesta.ok:
+                    usuario = respuesta.json()
+                    session["usuario"] = usuario
+                    mensaje = "Tu nombre se actualizó correctamente."
+                    perfil_cargado = True
+                else:
+                    error = (
+                        _mensaje_error_api(respuesta)
+                        or "No se pudo actualizar el nombre."
+                    )
+
+            except requests.exceptions.RequestException:
+                error = "No se pudo conectar con el servidor."
+            except ValueError:
+                error = "El servidor devolvió una respuesta inválida."
+
+    if not perfil_cargado:
+        try:
+            respuesta = api_get(
+                "/auth/perfil",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+            if respuesta.status_code == 401:
+                session.clear()
+                return redirect(
+                    url_for("auth.login", next=request.path)
+                )
+
+            if respuesta.ok:
+                usuario = respuesta.json()
+                session["usuario"] = usuario
+            elif not error:
+                error = (
+                    _mensaje_error_api(respuesta)
+                    or "No se pudieron cargar los datos del perfil."
+                )
+
+        except requests.exceptions.RequestException:
+            if not error:
+                error = "No se pudo conectar con el servidor."
+        except ValueError:
+            if not error:
+                error = "El servidor devolvió una respuesta inválida."
+
+    return render_template(
+        "auth/configuracion_perfil.html",
+        usuario=usuario,
+        error=error,
+        mensaje=mensaje,
+    )

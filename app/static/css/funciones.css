@@ -153,6 +153,8 @@
 
 .funciones-table-footer {
     display: flex;
+    width: 100%;
+    min-width: 100%;
     min-height: 20px;
     align-items: center;
     justify-content: space-between;
@@ -254,6 +256,7 @@
     }
 
     .funciones-table {
+        min-width: 460px;
         font-size: 0.68rem;
     }
 
@@ -287,6 +290,7 @@
     }
 
     .funciones-table-footer {
+        min-width: 460px;
         min-height: 30px;
         padding: 5px 8px;
         font-size: 0.58rem;
@@ -296,5 +300,519 @@
         width: 19px;
         height: 17px;
         font-size: 0.58rem;
+    }
+    .funciones-table {
+        min-width: 460px;
+        font-size: 0.68rem;
+    }
+
+    .funciones-table th:nth-child(1),
+    .funciones-table td:nth-child(1) {
+        width: 28%;
+    }
+
+    .funciones-table th:nth-child(2),
+    .funciones-table td:nth-child(2) {
+        width: 34%;
+    }
+
+    .funciones-table th:nth-child(3),
+    .funciones-table td:nth-child(3) {
+        width: 18%;
+    }
+
+    .funciones-table th:nth-child(4),
+    .funciones-table td:nth-child(4) {
+        width: 20%;
+        text-align: right;
+    }
+
+    .funcion-button {
+        display: inline-block;
+        padding: 5px 8px;
+        font-size: 0.65rem;
+        white-space: nowrap;
+    }
+}
+
+.funcion-form select,
+.funcion-form input {
+    height: 36px;
+    padding: 6px 8px;
+    border-radius: 4px;
+}
+
+.funcion-dialog {
+    width: min(92vw, 460px);
+    max-height: 90vh;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid #607f91;
+    border-radius: 6px;
+    background: #edf2f6;
+    color: #17212b;
+}
+
+.funcion-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.funcion-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+}
+
+.funcion-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.funcion-dialog-header h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.funcion-dialog-close {
+    border: none;
+    background: transparent;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.funcion-dialog-form label {
+    font-size: 0.9rem;
+}
+
+.funcion-dialog-form input,
+.funcion-dialog-form select {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 1px solid #a3b0b8;
+    border-radius: 4px;
+    background: #fff;
+    color: #17212b;
+    font: inherit;
+}
+
+.funcion-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.funcion-dialog-actions button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 4px;
+    background: #e8c45c;
+    cursor: pointer;
+}
+
+.funcion-dialog-actions .funcion-dialog-cancel {
+    background: #d5dce1;
+}
+
+.funcion-dialog,
+.funcion-dialog * {
+    box-sizing: border-box;
+}
+.funciones-table-wrap {
+    overflow-x: auto;
+    border-radius: 4px;
+    background: #edf2f6;
+    box-shadow: 0 2px 6px rgb(30 44 70 / 16%);
+}
+
+.funciones-table td {
+    height: 25px;
+    padding: 4px 7px;
+    border-bottom: 1px solid #cbd3d8;
+    overflow-wrap: anywhere;
+}
+
+.funciones-table td[data-label="Acciones"] form {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+}
+
+/* Paneles verticales desplegables de la administración de funciones. */
+.funciones-layout {
+    width: min(100%, 960px);
+    margin: 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+}
+
+.funciones-panel,
+.funcion-form-card,
+.funciones-list-section {
+    width: 100%;
+    flex: none;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgb(30 44 70 / 18%);
+    border-radius: 8px;
+    background: #edf2f6;
+    box-shadow: 0 3px 10px rgb(30 44 70 / 14%);
+}
+
+.funciones-panel-summary {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 18px;
+    background: #607f91;
+    color: #fff;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.funciones-panel-summary:hover {
+    background: #537387;
+}
+
+.funciones-panel-summary::-webkit-details-marker {
+    display: none;
+}
+
+.funciones-panel .funciones-panel-summary h2 {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.funciones-panel-chevron {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 160ms ease;
+}
+
+.funciones-panel[open] .funciones-panel-chevron {
+    transform: rotate(225deg);
+}
+
+.funciones-panel-summary:focus-visible {
+    outline: 3px solid #e8c45c;
+    outline-offset: -3px;
+}
+
+.funcion-form-card > p {
+    margin: 14px 18px 0;
+}
+
+.funcion-form {
+    width: min(100%, 620px);
+    margin: 0 auto;
+    padding: 20px 24px 24px;
+}
+
+.funciones-list-section .funciones-table-wrap {
+    overflow-x: auto;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.funciones-table {
+    font-size: 0.78rem;
+}
+
+.funciones-table th,
+.funciones-table td {
+    padding: 10px 12px;
+}
+
+.funciones-table td {
+    height: 48px;
+}
+
+.funciones-table th:nth-child(1),
+.funciones-table td:nth-child(1) {
+    width: 23%;
+}
+
+.funciones-table th:nth-child(2),
+.funciones-table td:nth-child(2) {
+    width: 39%;
+}
+
+.funciones-table th:nth-child(3),
+.funciones-table td:nth-child(3) {
+    width: 14%;
+    text-align: left;
+}
+
+.funciones-table th:nth-child(4),
+.funciones-table td:nth-child(4) {
+    width: 24%;
+    text-align: right;
+}
+
+.funcion-actions {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.funcion-actions > form,
+.funcion-actions > details,
+.funcion-actions > .funcion-button {
+    margin: 0;
+}
+
+.funcion-actions > form button,
+.funcion-actions > details > summary,
+.funcion-actions > .funcion-button {
+    display: flex;
+    box-sizing: border-box;
+    min-width: 78px;
+    height: 36px;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border: 1px solid #75838c;
+    border-radius: 4px;
+    cursor: pointer;
+    font: inherit;
+    list-style: none;
+    white-space: nowrap;
+}
+
+.funcion-actions > details > summary {
+    border-color: #e8c45c;
+    background: #e8c45c;
+    color: #17212b;
+}
+
+.funcion-actions > details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.funcion-edicion {
+    display: flex;
+    width: min(260px, 72vw);
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 10px;
+    border: 1px solid #c2cdd4;
+    border-radius: 6px;
+    background: #fff;
+    text-align: left;
+}
+
+.funcion-edicion label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.funcion-edicion input,
+.funcion-edicion select,
+.funcion-edicion button {
+    width: 100%;
+    min-height: 34px;
+}
+
+.funciones-table-footer {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 0.72rem;
+}
+
+/* El panel de administración ya pierde ancho útil por el menú lateral.
+   Por eso la tabla pasa a tarjetas antes que una página sin sidebar. */
+@media (max-width: 1050px) {
+    .funciones-page {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .funciones-page h1 {
+        text-align: center;
+    }
+
+    .funciones-panel-summary {
+        min-height: 44px;
+        padding: 10px 12px;
+    }
+
+    .funcion-form {
+        padding: 14px 12px 18px;
+    }
+
+    .funciones-list-section .funciones-table-wrap {
+        overflow: visible;
+    }
+
+    .funciones-table,
+    .funciones-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .funciones-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .funciones-table tr {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 5px 0;
+        border-bottom: 1px solid #c2cdd4;
+    }
+
+    .funciones-table td,
+    .funciones-table td:nth-child(1),
+    .funciones-table td:nth-child(2),
+    .funciones-table td:nth-child(3),
+    .funciones-table td:nth-child(4) {
+        display: flex;
+        box-sizing: border-box;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 8px 12px;
+        border: 0;
+        text-align: right;
+    }
+
+    .funciones-table td::before {
+        content: attr(data-label);
+        flex: 0 0 36%;
+        color: #405568;
+        font-weight: 700;
+        text-align: left;
+    }
+
+    .funcion-cell-value {
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    .funcion-actions {
+        width: 60%;
+        flex-wrap: wrap;
+        align-items: stretch;
+    }
+
+    .funcion-actions > form,
+    .funcion-actions > details,
+    .funcion-actions > .funcion-button {
+        flex: 1 1 110px;
+    }
+
+    .funcion-actions > form button,
+    .funcion-actions > details > summary,
+    .funcion-actions > .funcion-button {
+        width: 100%;
+    }
+
+    .funcion-edicion {
+        width: 100%;
+    }
+
+    .funciones-table-footer {
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .funcion-form-card,
+    .funcion-form {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .funcion-form {
+        box-sizing: border-box;
+        width: auto;
+        margin: 0;
+        padding: 12px;
+    }
+
+    .funcion-form select,
+    .funcion-form input,
+    .funcion-form button {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        height: 38px;
+        min-height: 38px;
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    .funciones-table td,
+    .funciones-table td:nth-child(1),
+    .funciones-table td:nth-child(2),
+    .funciones-table td:nth-child(3),
+    .funciones-table td:nth-child(4) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        text-align: left;
+    }
+
+    .funciones-table td::before,
+    .funcion-actions {
+        width: 100%;
+        flex-basis: auto;
+    }
+
+    .funcion-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .funcion-cell-value {
+        width: 100%;
+        text-align: left;
+    }
+
+    .funcion-actions > form,
+    .funcion-actions > details,
+    .funcion-actions > form button,
+    .funcion-actions > details > summary,
+    .funcion-actions > .funcion-button {
+        width: 100%;
+    }
+
+    .funcion-actions > form,
+    .funcion-actions > details,
+    .funcion-actions > .funcion-button {
+        flex: 0 0 auto;
     }
 }

@@ -511,15 +511,9 @@ def retener_butacas(funcion_id):
 
     if respuesta.status_code in {200, 201}:
         reserva = respuesta.json()
-        preseleccion = session.pop("servicios_preseleccionados", None) or {}
-        parametros_servicios = {"reserva_id": reserva["id"]}
-        if preseleccion.get("servicio_ids"):
-            parametros_servicios["servicio_ids"] = preseleccion["servicio_ids"]
-            for sid, cant in (preseleccion.get("cantidades") or {}).items():
-                parametros_servicios[f"cantidad_{sid}"] = cant
         continuar_url = url_for(
             "cliente.seleccionar_servicios",
-            **parametros_servicios,
+            reserva_id=reserva["id"],
         )
         _recordar_reserva_activa(reserva, "servicios", continuar_url)
         return redirect(continuar_url)
@@ -618,8 +612,8 @@ def seleccionar_servicios():
         servicios_candy = []
         for servicio in servicios:
             if (
-                int(servicio["id"]) == 9
-                or servicio["nombre"].strip().lower() == "estacionamiento"
+                servicio.get("activo", True)
+                and servicio["nombre"].strip().lower() == "estacionamiento"
             ):
                 estacionamiento = {
                     **servicio,
@@ -628,7 +622,7 @@ def seleccionar_servicios():
                     "disponibles": int(servicio.get("disponibles", 20)),
                     "capacidad_maxima": int(servicio.get("capacidad_maxima", 20)),
                 }
-            else:
+            elif servicio.get("activo", True):
                 servicios_candy.append(servicio)
 
         productos = [
@@ -684,20 +678,7 @@ def resumen_compra():
             reserva_id = pendiente.get("id", "").strip()
 
     if not reserva_id:
-        if servicio_ids:
-            session["servicios_preseleccionados"] = {
-                "servicio_ids": servicio_ids,
-                "cantidades": {
-                    str(sid): max(1, request.args.get(f"cantidad_{sid}", 1, type=int))
-                    for sid in servicio_ids
-                },
-            }
-            flash(
-                "Guardamos tus productos de Candy. Elegí una película, función y butacas para continuar al resumen.",
-                "error",
-            )
-        else:
-            flash("Seleccioná una función y retené tus butacas para continuar al resumen.", "error")
+        flash("Seleccioná una función y retené tus butacas para continuar al resumen.", "error")
         return redirect(url_for("cliente.cartelera"))
 
     try:
@@ -759,6 +740,7 @@ def resumen_compra():
             )
         )
 
+    cantidad_entradas = len(butacas_seleccionadas)
     servicios_seleccionados = []
     for servicio_id in servicio_ids:
         cantidad = request.args.get(f"cantidad_{servicio_id}", 1, type=int)
@@ -771,6 +753,35 @@ def resumen_compra():
                 )
             )
         servicio = servicios_disponibles[servicio_id]
+        es_estacionamiento = (
+            servicio["nombre"].strip().lower() == "estacionamiento"
+        )
+        if es_estacionamiento and cantidad > cantidad_entradas:
+            etiqueta = "lugar" if cantidad_entradas == 1 else "lugares"
+            flash(
+                f"Solo podés reservar hasta {cantidad_entradas} {etiqueta} de "
+                "estacionamiento (1 por cada entrada comprada).",
+                "error",
+            )
+            otros_ids = [
+                sid
+                for sid in servicio_ids
+                if sid != servicio_id
+            ]
+            return redirect(
+                url_for(
+                    "cliente.resumen_compra",
+                    reserva_id=reserva_id,
+                    servicio_ids=otros_ids,
+                    **{
+                        f"cantidad_{sid}": request.args.get(
+                            f"cantidad_{sid}", 1, type=int
+                        )
+                        or 1
+                        for sid in otros_ids
+                    },
+                )
+            )
         if (
             "disponibles" in servicio
             and cantidad > int(servicio["disponibles"])
@@ -795,41 +806,40 @@ def resumen_compra():
             }
         )
 
-    estacionamiento_catalogo = next(
-        (
-            {
+    estacionamiento_catalogo = None
+    for servicio in servicios_api:
+        if (
+            estacionamiento_catalogo is None
+            and servicio.get("activo", True)
+            and servicio["nombre"].strip().lower() == "estacionamiento"
+        ):
+            disponibles_estacionamiento = int(servicio.get("disponibles", 20))
+            estacionamiento_catalogo = {
                 "id": int(servicio["id"]),
                 "nombre": servicio["nombre"],
+                "descripcion": servicio.get("descripcion", ""),
                 "precio": int(servicio["precio"]),
-                "disponibles": int(servicio.get("disponibles", 20)),
+                "disponibles": disponibles_estacionamiento,
                 "capacidad_maxima": int(servicio.get("capacidad_maxima", 20)),
+                "max_reservable": min(
+                    disponibles_estacionamiento,
+                    cantidad_entradas,
+                ),
             }
-            for servicio in servicios_api
-            if int(servicio["id"]) == 9
-            or servicio["nombre"].strip().lower() == "estacionamiento"
-        ),
-        {
-            "id": 9,
-            "nombre": "Estacionamiento",
-            "precio": 5000,
-            "disponibles": 20,
-            "capacidad_maxima": 20,
-        },
+
+    estacionamiento_id = (
+        estacionamiento_catalogo["id"]
+        if estacionamiento_catalogo is not None
+        else None
     )
 
-    productos_candy = [
-        servicio
-        for servicio in servicios_seleccionados
-        if servicio["servicio_id"] != estacionamiento_catalogo["id"]
-    ]
-    estacionamiento_seleccionado = next(
-        (
-            servicio
-            for servicio in servicios_seleccionados
-            if servicio["servicio_id"] == estacionamiento_catalogo["id"]
-        ),
-        None,
-    )
+    productos_candy = []
+    estacionamiento_seleccionado = None
+    for servicio in servicios_seleccionados:
+        if estacionamiento_id is not None and servicio["servicio_id"] == estacionamiento_id:
+            estacionamiento_seleccionado = servicio
+        else:
+            productos_candy.append(servicio)
 
     compra = {
         "pelicula": funcion["pelicula"],
@@ -1162,12 +1172,16 @@ def confirmacion_compra(compra_id):
     session.pop("ultimo_pago", None)
 
     servicios_compra = compra.get("servicios", [])
-    total_estacionamiento = sum(
-        int(s.get("subtotal", int(s.get("cantidad", 0)) * int(s.get("precio_unitario", 0))))
-        for s in servicios_compra
-        if int(s.get("servicio_id", 0)) == 9
-        or str(s.get("nombre", "")).strip().lower() == "estacionamiento"
-    )
+    total_estacionamiento = 0
+    for s in servicios_compra:
+        if str(s.get("nombre", "")).strip().lower() == "estacionamiento":
+            subtotal = int(
+                s.get(
+                    "subtotal",
+                    int(s.get("cantidad", 0)) * int(s.get("precio_unitario", 0)),
+                )
+            )
+            total_estacionamiento += subtotal
     total_productos = max(
         0,
         int(compra.get("total_servicios", 0)) - total_estacionamiento,
@@ -1181,11 +1195,11 @@ def confirmacion_compra(compra_id):
     )
 
 
-@cliente_bp.get("/mis-compras")
-def mis_compras():
+@cliente_bp.get("/mis-entradas")
+def mis_entradas():
     # Flask consulta el historial protegido y adapta la respuesta al template.
     headers = obtener_headers()
-    compras_data = []
+    entradas_data = []
 
     if not session.get("access_token"):
         return redirect(url_for("auth.login", next=request.path))
@@ -1201,7 +1215,7 @@ def mis_compras():
             for compra in response.json().get("compras", []):
                 funcion = _cargar_contexto_funcion(compra["funcion_id"])
                 fecha = datetime.fromisoformat(compra["fecha_hora"])
-                compras_data.append(
+                entradas_data.append(
                     {
                         "id": compra["id"],
                         "pelicula": funcion["pelicula"],
@@ -1216,12 +1230,7 @@ def mis_compras():
         current_app.logger.exception("No fue posible cargar el historial")
         flash("No se pudo conectar con el servidor de compras.", "error")
 
-    return render_template("cliente/mis_compras.html", compras=compras_data)
-
-
-@cliente_bp.get("/mis-entradas")
-def mis_entradas():
-    return render_template("cliente/mis_entradas.html")
+    return render_template("cliente/mis_entradas.html", compras=entradas_data)
 
 
 @cliente_bp.get("/entradas/<int:entrada_id>")
@@ -1251,14 +1260,14 @@ def detalle_entrada(entrada_id):
         current_app.logger.exception("No fue posible consultar la entrada")
         flash("No se pudo conectar con el servidor de entradas.", "error")
 
-    return redirect(url_for("cliente.mis_compras"))
+    return redirect(url_for("cliente.mis_entradas"))
 
 @cliente_bp.post("/compras/<int:compra_id>/cancelar")
 def cancelar_compra(compra_id):
     headers = obtener_headers()
 
     if not session.get("access_token"):
-        return redirect(url_for("auth.login", next=url_for("cliente.mis_compras")))
+        return redirect(url_for("auth.login", next=url_for("cliente.mis_entradas")))
 
     payload = {
         "estado": "cancelada",
@@ -1283,7 +1292,7 @@ def cancelar_compra(compra_id):
         current_app.logger.exception("No fue posible cancelar la compra")
         flash("No se pudo conectar con el servidor de compras.", "error")
 
-    return redirect(url_for("cliente.mis_compras"))
+    return redirect(url_for("cliente.mis_entradas"))
 
 
 @cliente_bp.get("/sucursales")
