@@ -12,7 +12,7 @@
     {% endfor %}
     <!-- PELICULAS API-->
     <section class="peliculas-lista" aria-labelledby="api-title">
-        <h2 id="api-title">Listado de películas API</h2>
+        <h2 id="api-title">Catálogo externo</h2>
         {% if errores_externos %}
         <div role="alert">
             <ul>
@@ -31,7 +31,7 @@
                     name="titulo_externo"
                     value="{{ titulo_externo }}"
                     placeholder="Buscar película por nombre"
-                    aria-label="Buscar película en la API"
+                    aria-label="Buscar película en el catálogo externo"
                 >
             </label>
         </form>
@@ -57,7 +57,7 @@
     </section>
     <!-- Peliculas sistema-->
     <section class="peliculas-lista" aria-labelledby="sistema-title" data-pagination  data-pagination-items=".pelicula-row" data-page-size="10">
-        <h2 id="sistema-title">Listado de películas Sistema</h2>
+        <h2 id="sistema-title">Películas de Cine Paradiso</h2>
         {% if errores %}
         <div role="alert">
             <ul>
@@ -179,7 +179,7 @@
         </label>
 
         <label class="pelicula-field">
-            <span>URL del póster</span>
+            <span>Enlace del póster</span>
             <input type="url" name="poster_url" id="pelicula-poster-url"
                 value="{{ formulario.get('poster_url', '') }}" required>
         </label>

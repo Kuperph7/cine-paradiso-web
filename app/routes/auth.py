@@ -8,36 +8,10 @@ from flask import (
     url_for,
 )
 
-from app.services.api_client import api_post, api_get, api_patch
+from app.services.api_client import api_post, api_get, api_patch, codigo_error_api
 
 
 auth_bp = Blueprint("auth", __name__)
-
-
-def _mensaje_error_api(respuesta):
-    """Obtiene el mensaje más útil del contrato uniforme de errores de la API."""
-    try:
-        datos = respuesta.json()
-    except (requests.exceptions.JSONDecodeError, ValueError):
-        return None
-
-    if not isinstance(datos, dict):
-        return None
-
-    detalles = datos.get("detalles")
-    if isinstance(detalles, list):
-        for detalle in detalles:
-            if not isinstance(detalle, dict):
-                continue
-            mensaje = detalle.get("mensaje")
-            if isinstance(mensaje, str) and mensaje.strip():
-                return mensaje.strip()
-
-    mensaje = datos.get("mensaje")
-    if isinstance(mensaje, str) and mensaje.strip():
-        return mensaje.strip()
-
-    return None
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
@@ -80,30 +54,16 @@ def login():
 
                 return redirect(url_for("cliente.cartelera"))
 
-            mensaje_api = _mensaje_error_api(respuesta)
-            if respuesta.status_code >= 500:
-                error_titulo = "El servidor tuvo un problema"
-                error = mensaje_api or (
-                    "No fue posible procesar el inicio de sesión. "
-                    "Intentá nuevamente en unos minutos."
-                )
+            error_titulo = "No pudimos iniciar sesión"
+            if codigo_error_api(respuesta) == "CREDENCIALES_INVALIDAS":
+                error = "Email o contraseña incorrectos."
+            elif respuesta.status_code >= 500:
+                error = "Intentá nuevamente en unos minutos."
             else:
-                error_titulo = "No pudimos iniciar sesión"
-                error = mensaje_api or (
-                    "Revisá tus datos e intentá nuevamente."
-                )
-        except requests.exceptions.RequestException:
-            error_titulo = "No pudimos conectar"
-            error = (
-                "El servidor de autenticación no está disponible. "
-                "Intentá nuevamente en unos minutos."
-            )
-        except (KeyError, ValueError):
-            error_titulo = "Respuesta inesperada"
-            error = (
-                "El servidor devolvió una respuesta inválida. "
-                "Intentá nuevamente."
-            )
+                error = "Revisá tus datos e intentá nuevamente."
+        except (requests.exceptions.RequestException, KeyError, ValueError):
+            error_titulo = "No pudimos iniciar sesión"
+            error = "Intentá nuevamente en unos minutos."
 
     return render_template(
         "auth/login.html",
@@ -143,9 +103,14 @@ def recuperar_password():
                 email=email,
                 token_recuperacion="",
             )
-        error = _mensaje_error_api(respuesta) or "No se pudo procesar la solicitud."
+        if codigo_error_api(respuesta) == "USUARIO_NO_ENCONTRADO":
+            error = "No encontramos una cuenta con ese correo electrónico."
+        elif respuesta.status_code == 400:
+            error = "Revisá tu correo electrónico e intentá nuevamente."
+        else:
+            error = "Intentá nuevamente en unos minutos."
     except requests.exceptions.RequestException:
-        error = "El servidor de autenticación no está disponible en este momento."
+        error = "Intentá nuevamente en unos minutos."
 
     return render_template(
         "auth/recuperar_password.html",
@@ -175,9 +140,14 @@ def restablecer_password():
                 "auth/login.html",
                 mensaje=mensaje,
             )
-        error = _mensaje_error_api(respuesta) or "No se pudo restablecer la contraseña."
+        if respuesta.status_code in {401, 404}:
+            error = "El código de recuperación no es válido o venció. Pedí uno nuevo."
+        elif respuesta.status_code == 400:
+            error = "Revisá el código y usá una contraseña de al menos 6 caracteres."
+        else:
+            error = "Intentá nuevamente en unos minutos."
     except requests.exceptions.RequestException:
-        error = "El servidor de autenticación no está disponible en este momento."
+        error = "Intentá nuevamente en unos minutos."
 
     return render_template(
         "auth/recuperar_password.html",
@@ -215,12 +185,12 @@ def registro():
     
     if respuesta.ok:
         return render_template("auth/login.html", mensaje="Registro exitoso. Por favor, inicia sesión.")
-    try:
-        error = respuesta.json()
-        mensaje = error.get("mensaje", "No se pudo registrar el usuario")
-    
-    except ValueError:
-        mensaje = "No se pudo registrar el usuario"
+    if codigo_error_api(respuesta) == "CONFLICTO_EMAIL":
+        mensaje = "Ya existe una cuenta con ese correo electrónico."
+    elif respuesta.status_code == 400:
+        mensaje = "Revisá tus datos. La contraseña debe tener al menos 6 caracteres."
+    else:
+        mensaje = "No pudimos crear tu cuenta. Intentá nuevamente."
 
     return render_template("auth/registro.html", error=mensaje), respuesta.status_code
 
@@ -290,15 +260,10 @@ def configuracion_perfil():
                     mensaje = "Tu nombre se actualizó correctamente."
                     perfil_cargado = True
                 else:
-                    error = (
-                        _mensaje_error_api(respuesta)
-                        or "No se pudo actualizar el nombre."
-                    )
+                    error = "No se pudo actualizar el nombre."
 
-            except requests.exceptions.RequestException:
-                error = "No se pudo conectar con el servidor."
-            except ValueError:
-                error = "El servidor devolvió una respuesta inválida."
+            except (requests.exceptions.RequestException, ValueError):
+                error = "No se pudo actualizar el nombre. Intentá nuevamente."
 
     if not perfil_cargado:
         try:
@@ -317,17 +282,11 @@ def configuracion_perfil():
                 usuario = respuesta.json()
                 session["usuario"] = usuario
             elif not error:
-                error = (
-                    _mensaje_error_api(respuesta)
-                    or "No se pudieron cargar los datos del perfil."
-                )
+                error = "No se pudieron cargar los datos del perfil."
 
-        except requests.exceptions.RequestException:
+        except (requests.exceptions.RequestException, ValueError):
             if not error:
-                error = "No se pudo conectar con el servidor."
-        except ValueError:
-            if not error:
-                error = "El servidor devolvió una respuesta inválida."
+                error = "No se pudieron cargar los datos del perfil. Intentá nuevamente."
 
     return render_template(
         "auth/configuracion_perfil.html",

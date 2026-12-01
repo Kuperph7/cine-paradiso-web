@@ -464,7 +464,7 @@ def test_butacas_muestra_error_si_el_backend_no_responde(monkeypatch):
     respuesta = app.test_client().get("/funciones/7/butacas")
 
     assert respuesta.status_code == 200
-    assert "No se pudo conectar con el servidor" in respuesta.get_data(
+    assert "No pudimos cargar las butacas. Intentá nuevamente." in respuesta.get_data(
         as_text=True
     )
 
@@ -556,7 +556,7 @@ def test_login_muestra_toast_con_error_de_credenciales(monkeypatch):
     assert 'value="cliente@cineparadiso.local"' in html
 
 
-def test_login_muestra_toast_con_mensaje_del_servidor(monkeypatch):
+def test_login_muestra_toast_sin_detalles_tecnicos(monkeypatch):
     respuesta_api = Mock()
     respuesta_api.status_code = 500
     respuesta_api.json.return_value = {
@@ -565,7 +565,7 @@ def test_login_muestra_toast_con_mensaje_del_servidor(monkeypatch):
         "detalles": [
             {
                 "campo": "general",
-                "mensaje": "No fue posible procesar la solicitud.",
+                "mensaje": "Falta configurar SECRET_KEY en el servidor.",
             }
         ],
     }
@@ -583,8 +583,9 @@ def test_login_muestra_toast_con_mensaje_del_servidor(monkeypatch):
 
     html = respuesta.get_data(as_text=True)
     assert respuesta.status_code == 200
-    assert "El servidor tuvo un problema" in html
-    assert "No fue posible procesar la solicitud." in html
+    assert "No pudimos iniciar sesión" in html
+    assert "Intentá nuevamente en unos minutos." in html
+    assert "SECRET_KEY" not in html
 
 
 def test_login_muestra_toast_si_no_hay_conexion(monkeypatch):
@@ -602,8 +603,8 @@ def test_login_muestra_toast_si_no_hay_conexion(monkeypatch):
 
     html = respuesta.get_data(as_text=True)
     assert respuesta.status_code == 200
-    assert "No pudimos conectar" in html
-    assert "El servidor de autenticación no está disponible." in html
+    assert "No pudimos iniciar sesión" in html
+    assert "Intentá nuevamente en unos minutos." in html
 
 
 def test_navbar_distingue_ingreso_y_usuario_autenticado():
@@ -809,10 +810,121 @@ def test_resumen_no_se_cachea_y_habilita_una_confirmacion(monkeypatch):
 
     assert respuesta.status_code == 200
     assert respuesta.headers["Cache-Control"] == "no-store"
-    assert (
-        f'name="checkout_id" value="{checkout_id}"'
-        in respuesta.get_data(as_text=True)
+    html = respuesta.get_data(as_text=True)
+    assert f'name="checkout_id" value="{checkout_id}"' in html
+    assert "Completá tu compra antes de que venza la reserva." in html
+    assert "Este tiempo lo controla el servidor" not in html
+
+
+def test_error_al_iniciar_pago_no_muestra_la_clave_tecnica(monkeypatch):
+    respuesta_api = Mock(status_code=400)
+    respuesta_api.json.return_value = {
+        "codigo": "IDEMPOTENCIA_INVALIDA",
+        "mensaje": "Solicitud inválida",
+        "detalles": [
+            {"mensaje": "Idempotency-Key no puede superar 128 caracteres."},
+        ],
+    }
+    monkeypatch.setattr("app.routes.cliente.api_post", Mock(return_value=respuesta_api))
+    monkeypatch.setattr("app.routes.cliente.api_get", _api_get_resumen)
+    app = create_app()
+    app.config.update(TEST_CONFIG)
+
+    with app.test_client() as client:
+        with client.session_transaction() as sesion:
+            sesion["access_token"] = "token-prueba"
+            sesion["checkout_id"] = "checkout-1"
+        respuesta = client.post(
+            "/compras/confirmar",
+            data={"checkout_id": "checkout-1", "reserva_id": "reserva-1"},
+            follow_redirects=True,
+        )
+
+    assert respuesta.status_code == 200
+    html = respuesta.get_data(as_text=True)
+    assert "No pudimos iniciar el pago. Intentá nuevamente." in html
+    assert "Idempotency-Key" not in html
+
+
+def test_volver_al_resumen_reabre_el_pago_ya_iniciado(monkeypatch):
+    def api_get_pago_iniciado(path, **kwargs):
+        if path == "/reservas/reserva-1":
+            respuesta = Mock(status_code=200)
+            respuesta.json.return_value = {
+                "id": "reserva-1",
+                "funcion_id": 1,
+                "estado": "pago_en_proceso",
+                "expira_en": "2026-12-10T21:00:00Z",
+                "butacas": [{"id": 1, "fila": "A", "numero": 1}],
+            }
+            return respuesta
+        if path == "/servicios":
+            respuesta = Mock(status_code=200)
+            respuesta.json.return_value = {"servicios": []}
+            return respuesta
+        return _api_get_correcto(path, **kwargs)
+
+    monkeypatch.setattr(
+        "app.routes.cliente.api_get",
+        Mock(side_effect=api_get_pago_iniciado),
     )
+    app = create_app()
+    app.config.update(TEST_CONFIG)
+
+    with app.test_client() as client:
+        with client.session_transaction() as sesion:
+            sesion["access_token"] = "token-prueba"
+            sesion["checkout_id"] = "checkout-nuevo-incorrecto"
+
+        respuesta = client.get(
+            "/compras/resumen?reserva_id=reserva-1"
+        )
+
+        with client.session_transaction() as sesion:
+            assert "checkout_id" not in sesion
+            assert sesion["reserva_activa"]["etapa"] == "pago"
+
+    html = respuesta.get_data(as_text=True)
+    assert respuesta.status_code == 200
+    assert 'href="/reservas/reserva-1/pago-pendiente"' in html
+    assert 'action="/compras/confirmar"' not in html
+
+
+def test_conflicto_de_pago_iniciado_reabre_el_intento_existente(monkeypatch):
+    respuesta_api = Mock(status_code=409)
+    respuesta_api.json.return_value = {
+        "codigo": "PAGO_YA_INICIADO",
+        "mensaje": "El pago ya fue iniciado",
+        "detalles": [],
+    }
+    api_post = Mock(return_value=respuesta_api)
+    monkeypatch.setattr("app.routes.cliente.api_post", api_post)
+    app = create_app()
+    app.config.update(TEST_CONFIG)
+
+    with app.test_client() as client:
+        with client.session_transaction() as sesion:
+            sesion["access_token"] = "jwt-de-prueba"
+            sesion["checkout_id"] = "checkout-nuevo"
+
+        respuesta = client.post(
+            "/compras/confirmar",
+            data={
+                "checkout_id": "checkout-nuevo",
+                "reserva_id": "reserva-1",
+                "medio_pago": "tarjeta",
+            },
+        )
+
+        with client.session_transaction() as sesion:
+            assert "checkout_id" not in sesion
+            assert sesion["reserva_activa"]["etapa"] == "pago"
+
+    assert respuesta.status_code == 302
+    assert respuesta.headers["Location"].endswith(
+        "/reservas/reserva-1/pago-pendiente"
+    )
+    api_post.assert_called_once()
 
 
 def test_reenviar_el_formulario_no_crea_otra_compra(monkeypatch):

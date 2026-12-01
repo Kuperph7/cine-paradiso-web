@@ -25,7 +25,7 @@
         <p class="eyebrow">Elegí tu lugar</p>
         <h1>Seleccioná tus butacas</h1>
     </div>
-    <p>Al continuar, tus lugares quedan retenidos durante cinco minutos. El contador visual nunca reemplaza la validación del servidor.</p>
+    <p>Al continuar, te guardamos las butacas elegidas durante cinco minutos.</p>
 </header>
 
 {% with mensajes = get_flashed_messages(category_filter=['error']) %}
@@ -63,6 +63,7 @@
                 <span class="seat-row-letter">{{ fila[0].fila }}</span>
                 <div class="seat-row-items">
                     {% for butaca in fila %}
+                    {% set disponibilidad = 'disponible' if butaca.disponible else 'no disponible' %}
                     <input
                         class="seat-input"
                         id="butaca-{{ butaca.id }}"
@@ -76,10 +77,10 @@
                         class="seat state-{{ butaca.estado }}{% if not butaca.disponible %} occupied{% endif %}"
                         for="butaca-{{ butaca.id }}"
                         data-seat-label="{{ butaca.id }}"
-                        title="Butaca {{ butaca.fila }}{{ butaca.numero }}: {{ butaca.estado }}"
+                        title="Butaca {{ butaca.fila }}{{ butaca.numero }}: {{ disponibilidad }}"
                     >
                         <span>{{ butaca.numero }}</span>
-                        <span class="visually-hidden">Butaca {{ butaca.fila }}{{ butaca.numero }}, {{ butaca.estado }}</span>
+                        <span class="visually-hidden">Butaca {{ butaca.fila }}{{ butaca.numero }}, {{ disponibilidad }}</span>
                     </label>
                     {% endfor %}
                 </div>
@@ -121,7 +122,6 @@
         </dl>
 
         <p class="seats-selection-help">
-            La disponibilidad se valida con el servidor al continuar.
             <a href="{{ url_for('cliente.seleccionar_butacas', funcion_id=funcion.id) }}">Actualizar disponibilidad</a>
         </p>
 

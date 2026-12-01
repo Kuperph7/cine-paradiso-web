@@ -23,3 +23,13 @@ def api_patch(path, **kwargs):
 def api_delete(path, **kwargs):
     return api_request("DELETE", path, **kwargs)
 
+
+def codigo_error_api(respuesta):
+    try:
+        datos = respuesta.json()
+    except ValueError:
+        return None
+
+    codigo = datos.get("codigo") if isinstance(datos, dict) else None
+    return codigo if isinstance(codigo, str) else None
+

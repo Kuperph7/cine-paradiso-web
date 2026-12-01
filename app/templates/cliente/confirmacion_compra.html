@@ -39,7 +39,7 @@
 
     <aside class="checkout-summary">
         <p class="eyebrow">Estado</p>
-        <h2>{{ compra.estado | capitalize }}</h2>
+        <h2>{{ compra.estado | replace('pendiente_pago', 'pendiente de pago') | capitalize }}</h2>
         <dl class="checkout-totals">
             <div>
                 <dt>Entradas</dt>

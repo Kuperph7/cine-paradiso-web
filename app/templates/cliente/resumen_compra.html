@@ -21,7 +21,7 @@
     role="status"
 >
     <span class="hold-status-dot" aria-hidden="true"></span>
-    <div><strong>Reserva activa</strong><span>Este tiempo lo controla el servidor.</span></div>
+    <div><strong>Reserva activa</strong><span>Completá tu compra antes de que venza la reserva.</span></div>
     <time data-hold-countdown>05:00</time>
 </aside>
 
@@ -194,6 +194,12 @@
             </div>
         </dl>
 
+        {% if reserva.estado == "pago_en_proceso" %}
+        <a
+            class="checkout-confirm-button"
+            href="{{ url_for('cliente.pago_pendiente', reserva_id=reserva_id) }}"
+        >Ir al pago</a>
+        {% else %}
         <form action="{{ url_for('cliente.confirmar_compra') }}" method="post">
             <input type="hidden" name="checkout_id" value="{{ checkout_id }}">
             <input type="hidden" name="reserva_id" value="{{ reserva_id }}">
@@ -204,6 +210,7 @@
             <input type="hidden" name="medio_pago" value="tarjeta">
             <button class="checkout-confirm-button" type="submit">Ir al pago</button>
         </form>
+        {% endif %}
         <p class="checkout-legal">
             Las entradas se emitirán cuando confirmes el pago de demostración.
         </p>
