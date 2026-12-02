@@ -149,6 +149,7 @@ def test_admin_funciones_muestra_datos_api(monkeypatch):
     respuesta_peliculas_api.status_code = 200
     respuesta_peliculas_api.json.return_value = {
         "peliculas": [
+            {"id": 5, "titulo": "La última función", "activa": False},
             {
                 "id": 8,
                 "titulo": "Titanic"
@@ -166,6 +167,7 @@ def test_admin_funciones_muestra_datos_api(monkeypatch):
             return respuesta_api
 
         if ruta == "/admin/peliculas":
+            assert kwargs["params"] == {"incluir_inactivas": "true"}
             return respuesta_peliculas_api
 
         if ruta == "/salas":
@@ -187,15 +189,18 @@ def test_admin_funciones_muestra_datos_api(monkeypatch):
 
     with client.session_transaction() as sesion:
         sesion["access_token"] = "token-prueba"
+        sesion["usuario"] = {"nombre": "Admin de prueba", "rol": "administrador"}
 
     respuesta = client.get("/admin/funciones")
     html = respuesta.get_data(as_text=True)
 
     assert respuesta.status_code == 200
     assert "Función 12" in html
-    assert "Pelicula 5" in html
+    assert "<strong>La última función</strong>" in html
+    assert 'data-titulo-pelicula="La última función"' in html
+    assert '<option value="5">' not in html
     assert "programada" in html
-    assert "1 funciones listadas" in html
+    assert "1 función listada" in html
     assert "Titanic" in html
     assert "Sala Premium" in html
 

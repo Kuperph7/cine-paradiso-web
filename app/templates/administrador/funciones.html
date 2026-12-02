@@ -3,7 +3,7 @@
 {% block title %}Funciones | Administración{% endblock %}
 
 {% block admin_content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/funciones.css', v='paneles-9') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/funciones.css', v='busqueda-titulo') }}">
 
 <section class="funciones-page" aria-labelledby="funciones-title">
     <h1 id="funciones-title">Funciones</h1>
@@ -85,6 +85,13 @@
                 <span class="funciones-panel-chevron" aria-hidden="true"></span>
             </summary>
 
+            {% if funciones %}
+            <div class="funciones-busqueda" id="funciones-busqueda" hidden>
+                <label for="buscar-funcion">Buscar por nombre de película</label>
+                <input id="buscar-funcion" type="search">
+            </div>
+            {% endif %}
+
             <div class="funciones-table-wrap">
                 <table class="funciones-table">
                     <thead>
@@ -97,11 +104,13 @@
                     </thead>
                     <tbody>
                         {% for funcion in funciones %}
-                        <tr>
+                        {% set titulo_pelicula = titulos_peliculas.get(funcion.pelicula_id) %}
+                        <tr data-titulo-pelicula="{{ titulo_pelicula or '' }}">
                             <td data-label="Función">
                                 <span class="funcion-cell-value">
-                                    Función {{ funcion.id  }}
-                                    - Pelicula {{ funcion.pelicula_id }}
+                                    <strong>{{ titulo_pelicula or ('Película ' ~ funcion.pelicula_id) }}</strong>
+                                    <br>
+                                    Función {{ funcion.id }}
                                 </span>
                             </td>
 
@@ -173,12 +182,17 @@
                             </td>
                         </tr>
                         {% endfor %}
+                        {% if funciones %}
+                        <tr id="funciones-sin-resultados" hidden>
+                            <td colspan="4">No se encontraron funciones para esa película.</td>
+                        </tr>
+                        {% endif %}
                     </tbody>
                 </table>
 
                 <footer class="funciones-table-footer">
-                    <span>
-                        {{ funciones|length }} funciones listadas
+                    <span id="funciones-total" role="status">
+                        {{ funciones|length }} {{ 'función listada' if funciones|length == 1 else 'funciones listadas' }}
                     </span>
                 </footer>
             </div>
@@ -286,7 +300,7 @@
 </dialog>
 
 <script
-    src="{{ url_for('static', filename='js/funciones.js') }}"
+    src="{{ url_for('static', filename='js/funciones.js', v='busqueda-titulo') }}"
     defer
 ></script>
 

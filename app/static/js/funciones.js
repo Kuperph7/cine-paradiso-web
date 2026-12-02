@@ -1,5 +1,37 @@
 
 document.addEventListener("DOMContentLoaded", () => {
+    const busqueda = document.getElementById("funciones-busqueda");
+
+    if (busqueda) {
+        const buscador = document.getElementById("buscar-funcion");
+        const sinResultados = document.getElementById("funciones-sin-resultados");
+        const total = document.getElementById("funciones-total");
+        const normalizar = (texto) => texto.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+        const funciones = Array.from(document.querySelectorAll("[data-titulo-pelicula]"), (fila) => ({
+            fila,
+            titulo: normalizar(fila.dataset.tituloPelicula),
+        }));
+
+        function filtrarFunciones() {
+            const consulta = normalizar(buscador.value);
+            let coincidencias = 0;
+
+            for (const { fila, titulo } of funciones) {
+                const coincide = titulo.includes(consulta);
+                fila.hidden = !coincide;
+                if (coincide) {
+                    coincidencias += 1;
+                }
+            }
+
+            sinResultados.hidden = coincidencias > 0;
+            total.textContent = coincidencias === 1 ? "1 función listada" : `${coincidencias} funciones listadas`;
+        }
+
+        buscador.addEventListener("input", filtrarFunciones);
+        busqueda.hidden = false;
+        filtrarFunciones();
+    }
 
     const dialog = document.getElementById("funcion-dialog");
 
