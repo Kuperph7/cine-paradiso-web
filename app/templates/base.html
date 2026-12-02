@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Cine Paradiso{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='Imagenes/favicon.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/perfil.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/preguntas_frecuentes.css') }}">
@@ -15,8 +16,11 @@
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="{{ url_for('cliente.cartelera') }}">
-                Cine Paradiso
-                <span>Una historia en cada pantalla</span>
+                <img class="brand-logo" src="{{ url_for('static', filename='Imagenes/logo-cine-paradiso.svg') }}" alt="" width="46" height="46">
+                <div class="brand-texto">
+                    Cine Paradiso
+                    <span>Una historia en cada pantalla</span>
+                </div>
             </a>
             <nav class="main-nav" aria-label="Navegación principal">
                 <a{% if request.endpoint == 'cliente.cartelera' %} class="active"{% endif %} href="{{ url_for('cliente.cartelera') }}">Cartelera</a>

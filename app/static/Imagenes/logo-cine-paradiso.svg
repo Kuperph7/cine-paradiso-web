@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cine Paradiso">
+  <title>Cine Paradiso</title>
+  <g fill="#102044">
+    <!-- Respaldo: tira de película -->
+    <rect x="20" y="3" width="24" height="27" rx="2.5"/>
+    <!-- Apoyabrazos -->
+    <rect x="7" y="26" width="15" height="4.5" rx="2.25"/>
+    <rect x="42" y="26" width="15" height="4.5" rx="2.25"/>
+    <!-- Parantes laterales -->
+    <rect x="10" y="26" width="4.5" height="16" rx="2"/>
+    <rect x="49.5" y="26" width="4.5" height="16" rx="2"/>
+    <!-- Asiento -->
+    <rect x="7" y="36.5" width="50" height="5.5" rx="2"/>
+  </g>
+  <!-- Patas en X -->
+  <g stroke="#102044" stroke-width="4.5" stroke-linecap="round">
+    <line x1="15" y1="43" x2="49" y2="60"/>
+    <line x1="49" y1="43" x2="15" y2="60"/>
+  </g>
+  <!-- Perforaciones de la película -->
+  <g fill="#ffffff">
+    <rect x="22.2" y="6" width="3" height="3" rx="0.7"/>
+    <rect x="22.2" y="11.5" width="3" height="3" rx="0.7"/>
+    <rect x="22.2" y="17" width="3" height="3" rx="0.7"/>
+    <rect x="22.2" y="22.5" width="3" height="3" rx="0.7"/>
+    <rect x="38.8" y="6" width="3" height="3" rx="0.7"/>
+    <rect x="38.8" y="11.5" width="3" height="3" rx="0.7"/>
+    <rect x="38.8" y="17" width="3" height="3" rx="0.7"/>
+    <rect x="38.8" y="22.5" width="3" height="3" rx="0.7"/>
+  </g>
+  <!-- Cuadros de la película -->
+  <g fill="#f3c84b">
+    <rect x="27.5" y="6" width="9" height="6" rx="1"/>
+    <rect x="27.5" y="13.5" width="9" height="6" rx="1"/>
+    <rect x="27.5" y="21" width="9" height="6" rx="1"/>
+  </g>
+</svg>

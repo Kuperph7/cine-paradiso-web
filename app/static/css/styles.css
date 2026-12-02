@@ -3020,3 +3020,21 @@
 
 
 
+/* ===== Logo de Cine Paradiso en el encabezado ===== */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+}
+.brand-logo {
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+}
+@media (max-width: 720px) {
+  .brand-logo {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+}
