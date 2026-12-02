@@ -423,6 +423,7 @@ def reactivar_pelicula(pelicula_id):
 def funciones():
     funciones = []
     peliculas = []
+    titulos_peliculas = {}
     salas = []
     mensaje_error = None
     mensaje_salas = None
@@ -587,11 +588,18 @@ def funciones():
         respuesta_peliculas = api_get(
             "/admin/peliculas",
             headers={"Authorization": f"Bearer {token}"},
-)
+            params={"incluir_inactivas": "true"},
+        )
 
         if respuesta_peliculas.status_code == 200:
             datos_peliculas = respuesta_peliculas.json()
-            peliculas = datos_peliculas.get("peliculas", [])
+            catalogo = datos_peliculas.get("peliculas", [])
+            titulos_peliculas = {
+                pelicula["id"]: pelicula["titulo"] for pelicula in catalogo
+            }
+            peliculas = [
+                pelicula for pelicula in catalogo if pelicula.get("activa", True)
+            ]
 
     except (RequestException, ValueError):
         peliculas = []
@@ -620,6 +628,7 @@ def funciones():
         "administrador/funciones.html",
         funciones=funciones,
         peliculas=peliculas,
+        titulos_peliculas=titulos_peliculas,
         salas=salas,
         mensaje_salas=mensaje_salas,
         mensaje_error=mensaje_error,
